@@ -1,0 +1,347 @@
+
+/* ================================
+   DASHBOARD MAIN
+================================ */
+
+.dashboard-page {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  width: 100%;
+  padding-bottom: 30px;
+  min-width: 0;
+}
+
+/* ================================
+   DASHBOARD HEADING
+================================ */
+
+.dashboard-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.dashboard-heading h1 {
+  margin: 0;
+  color: #202033;
+  font-size: 28px;
+  font-weight: 750;
+}
+
+.dashboard-heading p {
+  margin: 7px 0 0;
+  color: #85859a;
+  font-size: 14px;
+}
+
+/* ================================
+   SUMMARY CARDS
+================================ */
+
+.dashboard-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+  width: 100%;
+}
+
+.dashboard-card {
+  min-width: 0;
+  padding: 22px;
+  background: #ffffff;
+  border: 1px solid #eeeef4;
+  border-radius: 16px;
+  box-shadow: 0 5px 20px rgba(30, 30, 60, 0.04);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.dashboard-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 9px 25px rgba(30, 30, 60, 0.08);
+}
+
+.dashboard-card-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  margin-bottom: 18px;
+  border-radius: 13px;
+}
+
+.dashboard-card-icon.purple {
+  color: #8065e8;
+  background: #eee9ff;
+}
+
+.dashboard-card-icon.green {
+  color: #159b70;
+  background: #e5f8f0;
+}
+
+.dashboard-card-icon.red {
+  color: #e45d70;
+  background: #ffebee;
+}
+
+.dashboard-card-icon.orange {
+  color: #df9a35;
+  background: #fff4df;
+}
+
+.dashboard-card > p {
+  margin: 0 0 8px;
+  color: #85859a;
+  font-size: 13px;
+}
+
+.dashboard-card h2 {
+  margin: 0 0 8px;
+  color: #25253a;
+  font-size: 25px;
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+
+.dashboard-card > span {
+  color: #9999aa;
+  font-size: 12px;
+}
+
+/* ================================
+   CHART SECTION
+================================ */
+
+.dashboard-chart-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: 20px;
+  width: 100%;
+}
+
+.dashboard-panel {
+  min-width: 0;
+  padding: 24px;
+  background: #ffffff;
+  border: 1px solid #eeeef4;
+  border-radius: 16px;
+  box-shadow: 0 5px 20px rgba(30, 30, 60, 0.04);
+}
+
+.dashboard-panel-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.dashboard-panel-heading h3 {
+  margin: 0;
+  color: #25253a;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.dashboard-panel-heading p {
+  margin: 6px 0 0;
+  color: #9999aa;
+  font-size: 12px;
+}
+
+.dashboard-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 220px;
+  color: #9999aa;
+  font-size: 14px;
+  text-align: center;
+}
+
+/* ================================
+   SPENDING CATEGORIES
+================================ */
+
+.dashboard-category-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 15px;
+}
+
+.dashboard-category-list > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  color: #626276;
+  font-size: 13px;
+}
+
+.dashboard-category-list > div > span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.dashboard-category-list i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+
+.dashboard-category-list strong {
+  color: #303044;
+  font-weight: 650;
+}
+
+/* ================================
+   RECENT TRANSACTIONS
+================================ */
+
+.recent-panel {
+  width: 100%;
+}
+
+.recent-panel .dashboard-panel-heading {
+  margin-bottom: 10px;
+}
+
+.view-all-link {
+  color: #7559db;
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.view-all-link:hover {
+  color: #5538bd;
+  text-decoration: underline;
+}
+
+.recent-transactions-list {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.recent-transaction {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 16px 0;
+  border-bottom: 1px solid #f0f0f5;
+}
+
+.recent-transaction:last-child {
+  border-bottom: none;
+}
+
+.recent-transaction-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 43px;
+  height: 43px;
+  flex-shrink: 0;
+  border-radius: 13px;
+}
+
+.recent-transaction-icon.income {
+  color: #159b70;
+  background: #e5f8f0;
+}
+
+.recent-transaction-icon.expense {
+  color: #e45d70;
+  background: #ffebee;
+}
+
+.recent-transaction-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.recent-transaction-info h4 {
+  margin: 0 0 5px;
+  color: #303044;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.recent-transaction-info p {
+  margin: 0;
+  color: #9999aa;
+  font-size: 12px;
+}
+
+.recent-transaction strong {
+  flex-shrink: 0;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.income-amount {
+  color: #159b70;
+}
+
+.expense-amount {
+  color: #e45d70;
+}
+
+/* ================================
+   RESPONSIVE DESIGN
+================================ */
+
+@media (max-width: 1200px) {
+  .dashboard-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dashboard-chart-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .dashboard-page {
+    gap: 18px;
+  }
+
+  .dashboard-heading h1 {
+    font-size: 23px;
+  }
+
+  .dashboard-cards {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .dashboard-card {
+    padding: 18px;
+  }
+
+  .dashboard-card h2 {
+    font-size: 22px;
+  }
+
+  .dashboard-panel {
+    padding: 17px;
+  }
+
+  .recent-transaction {
+    gap: 10px;
+  }
+
+  .recent-transaction strong {
+    font-size: 12px;
+  }
+}
