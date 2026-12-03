@@ -1,5 +1,11 @@
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState
+} from "react";
 
 import {
   Plus,
@@ -68,10 +74,9 @@ function Budgets() {
     limit: ""
   });
 
-  // Prevent duplicate migration during React StrictMode development.
   const initializedRef = useRef(false);
 
-  // Load transactions and budgets from MongoDB.
+  // Load transactions and budgets from MongoDB
   useEffect(() => {
     if (initializedRef.current) return;
 
@@ -81,7 +86,7 @@ function Budgets() {
       setLoading(true);
       setApiError("");
 
-      // Load transactions.
+      // Load transactions
       try {
         const transactionResponse = await API.get("/transactions");
 
@@ -96,7 +101,7 @@ function Budgets() {
         );
       }
 
-      // Load budgets and migrate old browser budgets if necessary.
+      // Load budgets and migrate old browser budgets if necessary
       try {
         const budgetResponse = await API.get("/budgets");
 
@@ -115,7 +120,7 @@ function Budgets() {
             oldBudgets = defaultBudgets;
           }
 
-          // Move existing browser budgets into MongoDB.
+          // Move existing browser budgets into MongoDB
           if (Array.isArray(oldBudgets) && oldBudgets.length > 0) {
             const migratedBudgets = [];
 
@@ -152,22 +157,25 @@ function Budgets() {
     fetchData();
   }, []);
 
-  // Current month.
+  // Current month
   const currentMonth = new Date().toISOString().slice(0, 7);
 
-  // Calculate spending for a category.
-  const getSpent = (category) => {
-    return transactions
-      .filter(
-        (item) =>
-          item.type === "expense" &&
-          item.category === category &&
-          item.date.startsWith(currentMonth)
-      )
-      .reduce((total, item) => total + item.amount, 0);
-  };
+  // Calculate spending for a category
+  const getSpent = useCallback(
+    (category) => {
+      return transactions
+        .filter(
+          (item) =>
+            item.type === "expense" &&
+            item.category === category &&
+            item.date.startsWith(currentMonth)
+        )
+        .reduce((total, item) => total + item.amount, 0);
+    },
+    [transactions, currentMonth]
+  );
 
-  // Total budget.
+  // Total budget
   const totalBudget = useMemo(() => {
     return budgets.reduce(
       (total, item) => total + Number(item.limit),
@@ -175,17 +183,17 @@ function Budgets() {
     );
   }, [budgets]);
 
-  // Total spent within configured budgets.
+  // Total spent within configured budgets
   const totalSpent = useMemo(() => {
     return budgets.reduce(
       (total, item) => total + getSpent(item.category),
       0
     );
-  }, [budgets, transactions]);
+  }, [budgets, getSpent]);
 
   const remaining = totalBudget - totalSpent;
 
-  // Open add modal.
+  // Open add modal
   const openAddModal = () => {
     setEditingBudget(null);
 
@@ -197,7 +205,7 @@ function Budgets() {
     setShowModal(true);
   };
 
-  // Open edit modal.
+  // Open edit modal
   const openEditModal = (budget) => {
     setEditingBudget(budget);
 
@@ -209,7 +217,7 @@ function Budgets() {
     setShowModal(true);
   };
 
-  // Add or update budget in MongoDB.
+  // Add or update budget in MongoDB
   const handleSubmit = async (event) => {
     event.preventDefault();
 
@@ -278,7 +286,7 @@ function Budgets() {
     }
   };
 
-  // Delete budget from MongoDB.
+  // Delete budget from MongoDB
   const deleteBudget = async (id) => {
     if (
       !window.confirm("Are you sure you want to delete this budget?")
@@ -304,7 +312,7 @@ function Budgets() {
     }
   };
 
-  // Format currency.
+  // Format currency
   const formatCurrency = (amount) =>
     `₹${Number(amount).toLocaleString("en-IN", {
       maximumFractionDigits: 2
@@ -313,7 +321,6 @@ function Budgets() {
   return (
     <div className="budgets-page">
 
-      {/* HEADING */}
       <div className="budgets-heading">
         <div>
           <h1>My Budgets</h1>
@@ -337,7 +344,6 @@ function Budgets() {
         </p>
       )}
 
-      {/* SUMMARY */}
       <div className="budget-summary">
 
         <div className="budget-summary-card">
@@ -372,7 +378,6 @@ function Budgets() {
 
       </div>
 
-      {/* CATEGORY BUDGETS */}
       <div className="budget-section">
 
         <div className="budget-section-heading">
@@ -510,7 +515,6 @@ function Budgets() {
 
       </div>
 
-      {/* ADD / EDIT BUDGET MODAL */}
       {showModal && (
 
         <div

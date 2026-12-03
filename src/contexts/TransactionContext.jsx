@@ -1,10 +1,4 @@
-
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useState
-} from "react";
+import { createContext, useEffect, useState } from "react";
 
 const TransactionContext = createContext(null);
 
@@ -72,11 +66,16 @@ export function TransactionProvider({ children }) {
     }
   });
 
+  // Save transactions to localStorage
   useEffect(() => {
-    localStorage.setItem(
-      "finora_transactions",
-      JSON.stringify(transactions)
-    );
+    try {
+      localStorage.setItem(
+        "finora_transactions",
+        JSON.stringify(transactions)
+      );
+    } catch (error) {
+      console.error("Unable to save transactions:", error);
+    }
   }, [transactions]);
 
   // Add transaction
@@ -110,15 +109,23 @@ export function TransactionProvider({ children }) {
     );
   };
 
-  // Calculate totals
+  // Calculate total income
   const totalIncome = transactions
     .filter((item) => item.type === "income")
-    .reduce((total, item) => total + Number(item.amount), 0);
+    .reduce(
+      (total, item) => total + Number(item.amount),
+      0
+    );
 
+  // Calculate total expenses
   const totalExpense = transactions
     .filter((item) => item.type === "expense")
-    .reduce((total, item) => total + Number(item.amount), 0);
+    .reduce(
+      (total, item) => total + Number(item.amount),
+      0
+    );
 
+  // Calculate total balance
   const totalBalance = totalIncome - totalExpense;
 
   return (
@@ -138,15 +145,4 @@ export function TransactionProvider({ children }) {
   );
 }
 
-// Custom hook
-export function useTransactions() {
-  const context = useContext(TransactionContext);
-
-  if (!context) {
-    throw new Error(
-      "useTransactions must be used inside TransactionProvider"
-    );
-  }
-
-  return context;
-}
+export default TransactionContext;

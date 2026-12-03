@@ -151,14 +151,17 @@ function Analytics() {
 
     return Object.values(months)
       .sort((a, b) => a.sortDate - b.sortDate)
-      .map(({ sortDate, ...item }) => item);
+      .map((item) => ({
+        month: item.month,
+        income: item.income,
+        expense: item.expense
+      }));
   }, [transactions]);
 
   return (
     <div className="analytics-page">
 
       {/* HEADING */}
-
       <div className="analytics-heading">
         <div>
           <h1>Analytics</h1>
@@ -181,45 +184,36 @@ function Analytics() {
       )}
 
       {/* SUMMARY CARDS */}
-
       <div className="analytics-summary">
 
         <div className="analytics-card">
           <span>Total Income</span>
-
           <h2 className="income-text">
             {formatCurrency(totalIncome)}
           </h2>
-
           <p>All recorded income</p>
         </div>
 
         <div className="analytics-card">
           <span>Total Expenses</span>
-
           <h2 className="expense-text">
             {formatCurrency(totalExpense)}
           </h2>
-
           <p>All recorded expenses</p>
         </div>
 
         <div className="analytics-card">
           <span>Net Savings</span>
-
           <h2>{formatCurrency(totalBalance)}</h2>
-
           <p>Income minus expenses</p>
         </div>
 
       </div>
 
       {/* CHART GRID */}
-
       <div className="analytics-grid">
 
         {/* INCOME VS EXPENSES */}
-
         <div className="analytics-panel monthly-panel">
 
           <div className="panel-heading">
@@ -246,7 +240,6 @@ function Analytics() {
                       stopColor="#36B8A0"
                       stopOpacity={0.3}
                     />
-
                     <stop
                       offset="95%"
                       stopColor="#36B8A0"
@@ -266,7 +259,6 @@ function Analytics() {
                       stopColor="#EA6B87"
                       stopOpacity={0.3}
                     />
-
                     <stop
                       offset="95%"
                       stopColor="#EA6B87"
@@ -314,7 +306,6 @@ function Analytics() {
         </div>
 
         {/* CATEGORY BREAKDOWN */}
-
         <div className="analytics-panel category-panel">
 
           <div className="panel-heading">
@@ -389,7 +380,6 @@ function Analytics() {
       </div>
 
       {/* MONTHLY BREAKDOWN */}
-
       <div className="analytics-panel breakdown-panel">
 
         <div className="panel-heading">

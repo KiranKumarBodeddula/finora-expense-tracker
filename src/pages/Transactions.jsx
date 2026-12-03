@@ -39,7 +39,6 @@ const emptyForm = {
   note: ""
 };
 
-// Convert MongoDB transaction into the frontend format
 function normalizeTransaction(item) {
   return {
     id: item._id,
@@ -54,7 +53,6 @@ function normalizeTransaction(item) {
   };
 }
 
-// Currency formatter
 function currency(value) {
   return new Intl.NumberFormat("en-IN", {
     style: "currency",
@@ -65,7 +63,6 @@ function currency(value) {
 
 function Transactions() {
   const [transactions, setTransactions] = useState([]);
-
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [apiError, setApiError] = useState("");
@@ -76,9 +73,11 @@ function Transactions() {
   const [typeFilter, setTypeFilter] = useState("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
 
-  const [showModal, setShowModal] = useState(false);
-  const [editingId, setEditingId] = useState(null);
+  const [showModal, setShowModal] = useState(
+    () => searchParams.get("add") === "true"
+  );
 
+  const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(emptyForm);
   const [error, setError] = useState("");
 
@@ -89,7 +88,6 @@ function Transactions() {
         setApiError("");
 
         const response = await API.get("/transactions");
-
         const data = response.data.transactions || [];
 
         setTransactions(data.map(normalizeTransaction));
@@ -105,6 +103,18 @@ function Transactions() {
 
     loadTransactions();
   }, []);
+
+  // Remove add parameter after opening the page
+  useEffect(() => {
+    if (searchParams.get("add") === "true") {
+      const updatedParams = new URLSearchParams(searchParams);
+      updatedParams.delete("add");
+
+      setSearchParams(updatedParams, {
+        replace: true
+      });
+    }
+  }, [searchParams, setSearchParams]);
 
   // Filter transactions
   const filteredTransactions = useMemo(() => {
@@ -172,20 +182,6 @@ function Transactions() {
     setError("");
   }
 
-  // Open modal when Navbar navigates to ?add=true
-  useEffect(() => {
-    if (searchParams.get("add") === "true") {
-      openAddModal();
-
-      const updatedParams = new URLSearchParams(searchParams);
-      updatedParams.delete("add");
-
-      setSearchParams(updatedParams, {
-        replace: true
-      });
-    }
-  }, [searchParams, setSearchParams]);
-
   // Add or update transaction
   async function handleSubmit(event) {
     event.preventDefault();
@@ -220,7 +216,6 @@ function Transactions() {
       setApiError("");
 
       if (editingId) {
-        // Update existing transaction
         const response = await API.put(
           `/transactions/${editingId}`,
           transactionData
@@ -236,7 +231,6 @@ function Transactions() {
           )
         );
       } else {
-        // Add new transaction
         const response = await API.post(
           "/transactions",
           transactionData
@@ -290,8 +284,6 @@ function Transactions() {
   return (
     <div className="transactions-page">
 
-      {/* PAGE HEADING */}
-
       <div className="transactions-heading">
         <div>
           <h1>Transactions</h1>
@@ -307,15 +299,11 @@ function Transactions() {
         </button>
       </div>
 
-      {/* API ERROR */}
-
       {apiError && (
         <p style={{ color: "red", marginBottom: "15px" }}>
           {apiError}
         </p>
       )}
-
-      {/* SUMMARY CARDS */}
 
       <div className="transaction-summary">
 
@@ -348,8 +336,6 @@ function Transactions() {
 
       </div>
 
-      {/* TRANSACTIONS PANEL */}
-
       <div className="transactions-panel">
 
         <div className="transactions-panel-heading">
@@ -362,8 +348,6 @@ function Transactions() {
             {filteredTransactions.length} records
           </span>
         </div>
-
-        {/* SEARCH AND FILTERS */}
 
         <div className="transaction-filters">
 
@@ -413,8 +397,6 @@ function Transactions() {
           </div>
 
         </div>
-
-        {/* TRANSACTIONS TABLE */}
 
         <div className="transactions-table-wrapper">
 
@@ -529,8 +511,6 @@ function Transactions() {
 
         </div>
       </div>
-
-      {/* ADD / EDIT MODAL */}
 
       {showModal && (
 

@@ -123,7 +123,11 @@ function Dashboard() {
           month: key,
           income: 0,
           expense: 0,
-          sortDate: new Date(year, date.getMonth(), 1).getTime()
+          sortDate: new Date(
+            year,
+            date.getMonth(),
+            1
+          ).getTime()
         };
       }
 
@@ -136,7 +140,11 @@ function Dashboard() {
 
     return Object.values(months)
       .sort((a, b) => a.sortDate - b.sortDate)
-      .map(({ sortDate, ...item }) => item);
+      .map((item) => ({
+        month: item.month,
+        income: item.income,
+        expense: item.expense
+      }));
   }, [transactions]);
 
   // Spending by category
@@ -198,7 +206,6 @@ function Dashboard() {
     <div className="dashboard-page">
 
       {/* HEADING */}
-
       <div className="dashboard-heading">
         <div>
           <h1>Dashboard</h1>
@@ -219,7 +226,6 @@ function Dashboard() {
       )}
 
       {/* SUMMARY CARDS */}
-
       <div className="dashboard-cards">
         {cards.map((card, index) => {
           const Icon = card.icon;
@@ -247,11 +253,9 @@ function Dashboard() {
       </div>
 
       {/* CHARTS */}
-
       <div className="dashboard-chart-grid">
 
         {/* INCOME VS EXPENSE */}
-
         <div className="dashboard-panel">
           <div className="dashboard-panel-heading">
             <div>
@@ -340,7 +344,6 @@ function Dashboard() {
         </div>
 
         {/* SPENDING CATEGORIES */}
-
         <div className="dashboard-panel">
           <div className="dashboard-panel-heading">
             <div>
@@ -402,7 +405,6 @@ function Dashboard() {
       </div>
 
       {/* RECENT TRANSACTIONS */}
-
       <div className="dashboard-panel recent-panel">
 
         <div className="dashboard-panel-heading">
