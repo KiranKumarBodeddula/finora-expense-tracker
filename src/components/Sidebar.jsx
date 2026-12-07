@@ -10,7 +10,8 @@ import {
   Settings,
   CircleHelp,
   WalletCards,
-  LogOut
+  LogOut,
+  ChevronRight
 } from "lucide-react";
 
 import "./Sidebar.css";
@@ -40,63 +41,92 @@ function Sidebar() {
     localStorage.removeItem("finora_token");
     localStorage.removeItem("finora_user");
 
+    sessionStorage.removeItem("finora_token");
+    sessionStorage.removeItem("finora_user");
+
     navigate("/login", { replace: true });
   };
+
+  const navItems = [
+    { path: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
+    { path: "/transactions", label: "Transactions", icon: ArrowLeftRight },
+    { path: "/analytics", label: "Analytics", icon: ChartNoAxesCombined },
+    { path: "/budgets", label: "Budgets", icon: Wallet }
+  ];
+
+  const preferenceItems = [
+    { path: "/profile", label: "Settings", icon: Settings },
+    { path: "/help-support", label: "Help & Support", icon: CircleHelp }
+  ];
 
   return (
     <aside className="sidebar">
 
       {/* LOGO */}
-      <div className="sidebar-logo">
-        <div className="logo-icon">
-          <WalletCards size={23} />
+      <div className="sidebar-header">
+        <div className="sidebar-logo">
+          <div className="logo-icon">
+            <WalletCards size={23} />
+          </div>
+          <span>Finora</span>
         </div>
-        <span>Finora</span>
       </div>
 
-      {/* WORKSPACE */}
-      <p className="sidebar-label">WORKSPACE</p>
+      {/* SCROLLABLE MENU */}
+      <div className="sidebar-scroll">
 
-      <nav className="sidebar-nav">
-        <NavLink to="/" end>
-          <LayoutDashboard size={19} />
-          <span>Dashboard</span>
-        </NavLink>
+        <p className="sidebar-label">WORKSPACE</p>
 
-        <NavLink to="/transactions">
-          <ArrowLeftRight size={19} />
-          <span>Transactions</span>
-        </NavLink>
+        <nav className="sidebar-nav">
+          {navItems.map((item) => {
+            const Icon = item.icon;
 
-        <NavLink to="/analytics">
-          <ChartNoAxesCombined size={19} />
-          <span>Analytics</span>
-        </NavLink>
+            return (
+              <NavLink
+                key={item.path}
+                to={item.path}
+                end={item.end}
+                className={({ isActive }) =>
+                  isActive ? "sidebar-link active" : "sidebar-link"
+                }
+              >
+                <Icon size={19} />
+                <span>{item.label}</span>
+                <ChevronRight className="nav-arrow" size={15} />
+              </NavLink>
+            );
+          })}
+        </nav>
 
-        <NavLink to="/budgets">
-          <Wallet size={19} />
-          <span>Budgets</span>
-        </NavLink>
-      </nav>
-
-      {/* PREFERENCES */}
-      <div className="sidebar-bottom">
+        <div className="sidebar-divider" />
 
         <p className="sidebar-label">PREFERENCES</p>
 
-        {/* SETTINGS */}
-        <NavLink to="/profile">
-          <Settings size={19} />
-          <span>Settings</span>
-        </NavLink>
+        <nav className="sidebar-nav">
+          {preferenceItems.map((item) => {
+            const Icon = item.icon;
 
-        {/* HELP */}
-        <NavLink to="/help-support">
-          <CircleHelp size={19} />
-          <span>Help & Support</span>
-        </NavLink>
+            return (
+              <NavLink
+                key={item.path}
+                to={item.path}
+                className={({ isActive }) =>
+                  isActive ? "sidebar-link active" : "sidebar-link"
+                }
+              >
+                <Icon size={19} />
+                <span>{item.label}</span>
+                <ChevronRight className="nav-arrow" size={15} />
+              </NavLink>
+            );
+          })}
+        </nav>
 
-        {/* ACCOUNT */}
+      </div>
+
+      {/* FIXED BOTTOM SECTION */}
+      <div className="sidebar-footer">
+
         <NavLink to="/account" className="sidebar-user">
           <div className="user-avatar">
             {userName.charAt(0).toUpperCase()}
@@ -106,9 +136,10 @@ function Sidebar() {
             <strong>{userName}</strong>
             <small>{userEmail}</small>
           </div>
+
+          <ChevronRight size={16} className="account-arrow" />
         </NavLink>
 
-        {/* SIGN OUT */}
         <button
           type="button"
           className="sidebar-signout"
@@ -117,6 +148,10 @@ function Sidebar() {
           <LogOut size={19} />
           <span>Sign Out</span>
         </button>
+
+        <div className="sidebar-version">
+          FINORA PERSONAL FINANCE
+        </div>
 
       </div>
     </aside>
