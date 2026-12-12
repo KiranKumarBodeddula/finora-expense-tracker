@@ -3,12 +3,25 @@
 
 :root {
   font-family: 'DM Sans', sans-serif;
-  color: #242333;
-  background: #f7f7fb;
+  color: #1B1F1D;
+  background: #FAF7F0;
+
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+
+  --color-background: #FAF7F0;
+  --color-card: #FFFFFF;
+  --color-text: #1B1F1D;
+  --color-secondary: #6B6F68;
+  --color-primary: #0F3D2E;
+  --color-accent: #B8893B;
+  --color-border: #E6E0D2;
+
+  --color-success: #2E7D5B;
+  --color-warning: #C98A1B;
+  --color-danger: #B3402F;
 }
 
 * {
@@ -17,14 +30,34 @@
   box-sizing: border-box;
 }
 
+html {
+  min-width: 320px;
+  scroll-behavior: smooth;
+}
+
 body {
   min-width: 320px;
   min-height: 100vh;
-  background: #f7f7fb;
+  font-family: 'DM Sans', sans-serif;
+  color: var(--color-text);
+  background: var(--color-background);
 }
 
-button, input, select, textarea {
-  font: inherit;
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: 'Manrope', sans-serif;
+  color: var(--color-text);
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: 'DM Sans', sans-serif;
 }
 
 button {
@@ -38,9 +71,16 @@ a {
 
 img {
   max-width: 100%;
+  display: block;
 }
 
 ::selection {
-  background: #d9c8ff;
-  color: #29213c;
+  background: #DCE8DF;
+  color: #0F3D2E;
+}
+
+@media (max-width: 600px) {
+  body {
+    overflow-x: hidden;
+  }
 }

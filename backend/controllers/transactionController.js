@@ -1,5 +1,64 @@
 
+const mongoose = require("mongoose");
 const Transaction = require("../models/Transaction");
+
+// Validate transaction data
+const validateTransaction = (data, isUpdate = false) => {
+  const errors = [];
+
+  if (!isUpdate || data.title !== undefined) {
+    if (
+      typeof data.title !== "string" ||
+      !data.title.trim()
+    ) {
+      errors.push("Title is required.");
+    }
+  }
+
+  if (!isUpdate || data.amount !== undefined) {
+    const amount = Number(data.amount);
+
+    if (
+      data.amount === "" ||
+      !Number.isFinite(amount) ||
+      amount <= 0
+    ) {
+      errors.push("Amount must be greater than zero.");
+    }
+  }
+
+  if (!isUpdate || data.type !== undefined) {
+    if (!["Income", "Expense"].includes(data.type)) {
+      errors.push("Type must be Income or Expense.");
+    }
+  }
+
+  if (!isUpdate || data.category !== undefined) {
+    if (
+      typeof data.category !== "string" ||
+      !data.category.trim()
+    ) {
+      errors.push("Category is required.");
+    }
+  }
+
+  if (
+    data.description !== undefined &&
+    typeof data.description !== "string"
+  ) {
+    errors.push("Description must be text.");
+  }
+
+  if (data.date !== undefined) {
+    if (
+      !Number.isFinite(new Date(data.date).getTime())
+    ) {
+      errors.push("Please provide a valid date.");
+    }
+  }
+
+  return errors;
+};
 
 // Get all transactions for logged-in user
 const getTransactions = async (req, res) => {
@@ -8,15 +67,17 @@ const getTransactions = async (req, res) => {
       user: req.user._id
     }).sort({ date: -1 });
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       count: transactions.length,
       transactions
     });
   } catch (error) {
-    res.status(500).json({
+    console.error("Get Transactions Error:", error.message);
+
+    return res.status(500).json({
       success: false,
-      message: error.message
+      message: "Unable to retrieve transactions."
     });
   }
 };
@@ -24,6 +85,15 @@ const getTransactions = async (req, res) => {
 // Add a transaction
 const addTransaction = async (req, res) => {
   try {
+    const errors = validateTransaction(req.body);
+
+    if (errors.length > 0) {
+      return res.status(400).json({
+        success: false,
+        message: errors[0]
+      });
+    }
+
     const {
       title,
       amount,
@@ -33,37 +103,27 @@ const addTransaction = async (req, res) => {
       date
     } = req.body;
 
-    if (
-      !title ||
-      amount === undefined ||
-      !type ||
-      !category
-    ) {
-      return res.status(400).json({
-        success: false,
-        message: "Please provide title, amount, type and category."
-      });
-    }
-
     const transaction = await Transaction.create({
       user: req.user._id,
-      title,
-      amount,
+      title: title.trim(),
+      amount: Number(amount),
       type,
-      category,
-      description,
-      date
+      category: category.trim(),
+      description: description?.trim() || "",
+      ...(date !== undefined && { date })
     });
 
-    res.status(201).json({
+    return res.status(201).json({
       success: true,
       message: "Transaction added successfully",
       transaction
     });
   } catch (error) {
-    res.status(500).json({
+    console.error("Add Transaction Error:", error.message);
+
+    return res.status(400).json({
       success: false,
-      message: error.message
+      message: "Unable to add transaction. Check the submitted data."
     });
   }
 };
@@ -71,15 +131,10 @@ const addTransaction = async (req, res) => {
 // Update a transaction
 const updateTransaction = async (req, res) => {
   try {
-    const transaction = await Transaction.findOne({
-      _id: req.params.id,
-      user: req.user._id
-    });
-
-    if (!transaction) {
-      return res.status(404).json({
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({
         success: false,
-        message: "Transaction not found"
+        message: "Invalid transaction ID."
       });
     }
 
@@ -92,23 +147,76 @@ const updateTransaction = async (req, res) => {
       "date"
     ];
 
+    const updates = {};
+
     allowedFields.forEach((field) => {
       if (req.body[field] !== undefined) {
-        transaction[field] = req.body[field];
+        updates[field] = req.body[field];
       }
     });
 
-    await transaction.save();
+    if (Object.keys(updates).length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: "No valid fields provided for update."
+      });
+    }
 
-    res.status(200).json({
+    const errors = validateTransaction(updates, true);
+
+    if (errors.length > 0) {
+      return res.status(400).json({
+        success: false,
+        message: errors[0]
+      });
+    }
+
+    if (updates.title !== undefined) {
+      updates.title = updates.title.trim();
+    }
+
+    if (updates.category !== undefined) {
+      updates.category = updates.category.trim();
+    }
+
+    if (updates.amount !== undefined) {
+      updates.amount = Number(updates.amount);
+    }
+
+    if (updates.description !== undefined) {
+      updates.description = updates.description.trim();
+    }
+
+    const transaction = await Transaction.findOneAndUpdate(
+      {
+        _id: req.params.id,
+        user: req.user._id
+      },
+      updates,
+      {
+        new: true,
+        runValidators: true
+      }
+    );
+
+    if (!transaction) {
+      return res.status(404).json({
+        success: false,
+        message: "Transaction not found."
+      });
+    }
+
+    return res.status(200).json({
       success: true,
-      message: "Transaction updated successfully",
+      message: "Transaction updated successfully.",
       transaction
     });
   } catch (error) {
-    res.status(500).json({
+    console.error("Update Transaction Error:", error.message);
+
+    return res.status(500).json({
       success: false,
-      message: error.message
+      message: "Unable to update transaction."
     });
   }
 };
@@ -116,6 +224,13 @@ const updateTransaction = async (req, res) => {
 // Delete a transaction
 const deleteTransaction = async (req, res) => {
   try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid transaction ID."
+      });
+    }
+
     const transaction = await Transaction.findOneAndDelete({
       _id: req.params.id,
       user: req.user._id
@@ -124,18 +239,20 @@ const deleteTransaction = async (req, res) => {
     if (!transaction) {
       return res.status(404).json({
         success: false,
-        message: "Transaction not found"
+        message: "Transaction not found."
       });
     }
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
-      message: "Transaction deleted successfully"
+      message: "Transaction deleted successfully."
     });
   } catch (error) {
-    res.status(500).json({
+    console.error("Delete Transaction Error:", error.message);
+
+    return res.status(500).json({
       success: false,
-      message: error.message
+      message: "Unable to delete transaction."
     });
   }
 };
@@ -146,4 +263,3 @@ module.exports = {
   updateTransaction,
   deleteTransaction
 };
-

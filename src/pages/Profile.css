@@ -1,7 +1,7 @@
 
 .profile-page {
   padding: 10px 0 40px;
-  color: #29263e;
+  color: #1B1F1D;
 }
 
 .profile-heading {
@@ -9,14 +9,16 @@
 }
 
 .profile-heading h1 {
+  font-family: 'Manrope', sans-serif;
   font-size: 30px;
   font-weight: 750;
   margin: 0 0 8px;
+  color: #1B1F1D;
 }
 
 .profile-heading p {
   font-size: 14px;
-  color: #9291a3;
+  color: #6B6F68;
   margin: 0;
 }
 
@@ -32,19 +34,19 @@
 /* PROFILE CARD */
 
 .profile-card {
-  background: #fff;
-  border: 1px solid #efedf5;
+  background: #FFFFFF;
+  border: 1px solid #E6E0D2;
   border-radius: 17px;
   padding: 35px 20px;
   text-align: center;
-  box-shadow: 0 5px 20px rgba(30, 25, 70, 0.035);
+  box-shadow: 0 5px 20px rgba(15, 61, 46, 0.045);
 }
 
 .profile-avatar {
   width: 85px;
   height: 85px;
-  background: #eee9ff;
-  color: #7959df;
+  background: #EAF0EB;
+  color: #0F3D2E;
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -53,12 +55,14 @@
 }
 
 .profile-card h2 {
+  font-family: 'Manrope', sans-serif;
+  color: #1B1F1D;
   font-size: 19px;
   margin: 0 0 7px;
 }
 
 .profile-card > p {
-  color: #9997a8;
+  color: #6B6F68;
   font-size: 12px;
   margin: 0;
   overflow-wrap: anywhere;
@@ -68,8 +72,8 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  background: #eaf8f1;
-  color: #269c76;
+  background: #EAF3EC;
+  color: #2E7D5B;
   font-size: 11px;
   font-weight: 600;
   padding: 8px 12px;
@@ -80,18 +84,18 @@
 .profile-badge span {
   width: 7px;
   height: 7px;
-  background: #35b88d;
+  background: #2E7D5B;
   border-radius: 50%;
 }
 
 /* SETTINGS CARD */
 
 .settings-card {
-  background: #fff;
-  border: 1px solid #efedf5;
+  background: #FFFFFF;
+  border: 1px solid #E6E0D2;
   border-radius: 17px;
   padding: 28px;
-  box-shadow: 0 5px 20px rgba(30, 25, 70, 0.035);
+  box-shadow: 0 5px 20px rgba(15, 61, 46, 0.045);
 }
 
 .settings-title {
@@ -99,7 +103,7 @@
   align-items: flex-start;
   gap: 12px;
   margin-bottom: 25px;
-  color: #7959df;
+  color: #0F3D2E;
 }
 
 .settings-title > svg {
@@ -108,13 +112,14 @@
 }
 
 .settings-title h3 {
-  color: #302d44;
+  font-family: 'Manrope', sans-serif;
+  color: #1B1F1D;
   font-size: 16px;
   margin: 0 0 6px;
 }
 
 .settings-title p {
-  color: #9997a8;
+  color: #6B6F68;
   font-size: 12px;
   margin: 0;
 }
@@ -135,7 +140,7 @@
 }
 
 .profile-field label {
-  color: #555267;
+  color: #454B45;
   font-size: 12px;
   font-weight: 600;
 }
@@ -144,14 +149,16 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  border: 1px solid #e9e6f0;
+  border: 1px solid #E6E0D2;
   border-radius: 9px;
   padding: 0 12px;
   min-width: 0;
+  background: #FFFFFF;
+  transition: border-color 0.2s, box-shadow 0.2s;
 }
 
 .profile-input-wrapper svg {
-  color: #9995ad;
+  color: #6B6F68;
   flex-shrink: 0;
 }
 
@@ -163,33 +170,36 @@
   border: none;
   outline: none;
   background: transparent;
-  color: #39364e;
+  color: #1B1F1D;
   font-size: 12px;
 }
 
 .profile-input-wrapper:focus-within {
-  border-color: #8065e8;
+  border-color: #0F3D2E;
+  box-shadow: 0 0 0 3px rgba(15, 61, 46, 0.08);
 }
 
 .profile-select {
   width: 100%;
   height: 44px;
-  border: 1px solid #e9e6f0;
+  border: 1px solid #E6E0D2;
   border-radius: 9px;
   padding: 0 12px;
   outline: none;
-  background: #fff;
-  color: #39364e;
+  background: #FFFFFF;
+  color: #1B1F1D;
   font-size: 12px;
+  transition: border-color 0.2s, box-shadow 0.2s;
 }
 
 .profile-select:focus {
-  border-color: #8065e8;
+  border-color: #0F3D2E;
+  box-shadow: 0 0 0 3px rgba(15, 61, 46, 0.08);
 }
 
 .settings-divider {
   height: 1px;
-  background: #f0eef5;
+  background: #E6E0D2;
   margin: 30px 0;
 }
 
@@ -199,8 +209,8 @@
   margin-top: 22px;
   padding: 12px;
   border-radius: 8px;
-  background: #eaf8f1;
-  color: #269c76;
+  background: #EAF3EC;
+  color: #2E7D5B;
   font-size: 12px;
 }
 
@@ -227,23 +237,23 @@
 }
 
 .reset-profile-btn {
-  border: 1px solid #e8e5ef;
-  background: #fff;
-  color: #777487;
+  border: 1px solid #E6E0D2;
+  background: #FFFFFF;
+  color: #6B6F68;
 }
 
 .reset-profile-btn:hover {
-  background: #f7f5fb;
+  background: #F5F2EA;
 }
 
 .save-profile-btn {
   border: none;
-  background: #7658df;
-  color: #fff;
+  background: #0F3D2E;
+  color: #FFFFFF;
 }
 
 .save-profile-btn:hover {
-  background: #6243ca;
+  background: #174F3C;
 }
 
 /* RESPONSIVE */
@@ -277,5 +287,19 @@
 
   .profile-buttons button {
     width: 100%;
+  }
+}
+
+@media (max-width: 380px) {
+  .settings-card {
+    padding: 16px;
+  }
+
+  .profile-card {
+    padding: 22px 16px;
+  }
+
+  .profile-heading h1 {
+    font-size: 23px;
   }
 }

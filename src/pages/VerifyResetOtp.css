@@ -1,0 +1,191 @@
+
+.reset-otp-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 30px 20px;
+  background: #FAF7F0;
+  font-family: 'DM Sans', sans-serif;
+}
+
+.reset-otp-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 28px;
+  color: #0F3D2E;
+  font-family: 'Manrope', sans-serif;
+  font-size: 25px;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.reset-otp-logo {
+  width: 43px;
+  height: 43px;
+  display: grid;
+  place-items: center;
+  color: #FFFFFF;
+  background: #0F3D2E;
+  border-radius: 13px;
+}
+
+.reset-otp-dot {
+  color: #B8893B;
+}
+
+.reset-otp-card {
+  width: 100%;
+  max-width: 440px;
+  padding: 38px;
+  background: #FFFFFF;
+  border: 1px solid #E6E0D2;
+  border-radius: 20px;
+  box-shadow: 0 15px 45px rgba(15, 61, 46, 0.08);
+}
+
+.reset-otp-icon {
+  width: 62px;
+  height: 62px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 22px;
+  color: #0F3D2E;
+  background: #EAF1EC;
+  border-radius: 18px;
+}
+
+.reset-otp-label {
+  color: #B8893B;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.reset-otp-card h1 {
+  margin: 12px 0;
+  color: #1B1F1D;
+  font-family: 'Manrope', sans-serif;
+  font-size: 28px;
+  font-weight: 800;
+}
+
+.reset-otp-description {
+  color: #6B6F68;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.reset-otp-card form {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  margin-top: 27px;
+}
+
+.reset-otp-card label {
+  color: #1B1F1D;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.reset-otp-card input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 15px;
+  border: 1px solid #E6E0D2;
+  border-radius: 10px;
+  outline: none;
+  background: #FFFFFF;
+  color: #1B1F1D;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 18px;
+  letter-spacing: 5px;
+  text-align: center;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.reset-otp-card input:focus {
+  border-color: #0F3D2E;
+  box-shadow: 0 0 0 3px rgba(15, 61, 46, 0.10);
+}
+
+.reset-otp-card button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  margin-top: 8px;
+  padding: 14px;
+  border: none;
+  border-radius: 10px;
+  color: #FFFFFF;
+  background: #0F3D2E;
+  font-family: 'DM Sans', sans-serif;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.2s;
+}
+
+.reset-otp-card button:hover:not(:disabled) {
+  background: #164D3B;
+  transform: translateY(-1px);
+}
+
+.reset-otp-card button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.reset-otp-error {
+  color: #B3402F;
+  font-size: 13px;
+}
+
+.reset-otp-back {
+  display: block;
+  margin-top: 24px;
+  color: #0F3D2E;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.reset-otp-back:hover {
+  color: #B8893B;
+}
+
+.reset-otp-footer {
+  margin-top: 28px;
+  color: #6B6F68;
+  font-size: 12px;
+  text-align: center;
+}
+
+@media (max-width: 480px) {
+  .reset-otp-page {
+    padding: 24px 16px;
+  }
+
+  .reset-otp-card {
+    padding: 27px 22px;
+  }
+
+  .reset-otp-card h1 {
+    font-size: 24px;
+  }
+}
+
+@media (max-width: 360px) {
+  .reset-otp-card {
+    padding: 24px 18px;
+  }
+
+  .reset-otp-brand {
+    font-size: 22px;
+  }
+}

@@ -11,7 +11,8 @@ import {
   CircleHelp,
   WalletCards,
   LogOut,
-  ChevronRight
+  ChevronRight,
+  X
 } from "lucide-react";
 
 import "./Sidebar.css";
@@ -24,7 +25,7 @@ function getLoggedInUser() {
   }
 }
 
-function Sidebar() {
+function Sidebar({ isOpen, onClose }) {
   const navigate = useNavigate();
   const [user] = useState(getLoggedInUser);
 
@@ -45,6 +46,7 @@ function Sidebar() {
     sessionStorage.removeItem("finora_user");
 
     navigate("/login", { replace: true });
+    onClose?.();
   };
 
   const navItems = [
@@ -60,101 +62,155 @@ function Sidebar() {
   ];
 
   return (
-    <aside className="sidebar">
+    <>
+      {/* MOBILE OVERLAY */}
 
-      {/* LOGO */}
-      <div className="sidebar-header">
-        <div className="sidebar-logo">
-          <div className="logo-icon">
-            <WalletCards size={23} />
-          </div>
-          <span>Finora</span>
-        </div>
-      </div>
-
-      {/* SCROLLABLE MENU */}
-      <div className="sidebar-scroll">
-
-        <p className="sidebar-label">WORKSPACE</p>
-
-        <nav className="sidebar-nav">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-
-            return (
-              <NavLink
-                key={item.path}
-                to={item.path}
-                end={item.end}
-                className={({ isActive }) =>
-                  isActive ? "sidebar-link active" : "sidebar-link"
-                }
-              >
-                <Icon size={19} />
-                <span>{item.label}</span>
-                <ChevronRight className="nav-arrow" size={15} />
-              </NavLink>
-            );
-          })}
-        </nav>
-
-        <div className="sidebar-divider" />
-
-        <p className="sidebar-label">PREFERENCES</p>
-
-        <nav className="sidebar-nav">
-          {preferenceItems.map((item) => {
-            const Icon = item.icon;
-
-            return (
-              <NavLink
-                key={item.path}
-                to={item.path}
-                className={({ isActive }) =>
-                  isActive ? "sidebar-link active" : "sidebar-link"
-                }
-              >
-                <Icon size={19} />
-                <span>{item.label}</span>
-                <ChevronRight className="nav-arrow" size={15} />
-              </NavLink>
-            );
-          })}
-        </nav>
-
-      </div>
-
-      {/* FIXED BOTTOM SECTION */}
-      <div className="sidebar-footer">
-
-        <NavLink to="/account" className="sidebar-user">
-          <div className="user-avatar">
-            {userName.charAt(0).toUpperCase()}
-          </div>
-
-          <div className="user-info">
-            <strong>{userName}</strong>
-            <small>{userEmail}</small>
-          </div>
-
-          <ChevronRight size={16} className="account-arrow" />
-        </NavLink>
-
+      {isOpen && (
         <button
           type="button"
-          className="sidebar-signout"
-          onClick={handleSignOut}
-        >
-          <LogOut size={19} />
-          <span>Sign Out</span>
-        </button>
+          className="sidebar-overlay"
+          onClick={onClose}
+          aria-label="Close navigation menu"
+        />
+      )}
 
-        <div className="sidebar-version">
-          FINORA PERSONAL FINANCE
+      <aside className={`sidebar ${isOpen ? "sidebar-open" : ""}`}>
+
+        {/* LOGO */}
+
+        <div className="sidebar-header">
+
+          <div className="sidebar-logo">
+            <div className="logo-icon">
+              <WalletCards size={23} />
+            </div>
+
+            <span>Finora</span>
+          </div>
+
+          {/* MOBILE CLOSE BUTTON */}
+
+          <button
+            type="button"
+            className="sidebar-close-button"
+            onClick={onClose}
+            aria-label="Close sidebar"
+          >
+            <X size={21} />
+          </button>
+
         </div>
 
-      </div>
-    </aside>
+        {/* SCROLLABLE MENU */}
+
+        <div className="sidebar-scroll">
+
+          <p className="sidebar-label">WORKSPACE</p>
+
+          <nav className="sidebar-nav">
+
+            {navItems.map((item) => {
+              const Icon = item.icon;
+
+              return (
+                <NavLink
+                  key={item.path}
+                  to={item.path}
+                  end={item.end}
+                  onClick={onClose}
+                  className={({ isActive }) =>
+                    isActive ? "sidebar-link active" : "sidebar-link"
+                  }
+                >
+                  <Icon size={19} />
+
+                  <span>{item.label}</span>
+
+                  <ChevronRight
+                    className="nav-arrow"
+                    size={15}
+                  />
+                </NavLink>
+              );
+            })}
+
+          </nav>
+
+          <div className="sidebar-divider" />
+
+          <p className="sidebar-label">PREFERENCES</p>
+
+          <nav className="sidebar-nav">
+
+            {preferenceItems.map((item) => {
+              const Icon = item.icon;
+
+              return (
+                <NavLink
+                  key={item.path}
+                  to={item.path}
+                  onClick={onClose}
+                  className={({ isActive }) =>
+                    isActive ? "sidebar-link active" : "sidebar-link"
+                  }
+                >
+                  <Icon size={19} />
+
+                  <span>{item.label}</span>
+
+                  <ChevronRight
+                    className="nav-arrow"
+                    size={15}
+                  />
+                </NavLink>
+              );
+            })}
+
+          </nav>
+
+        </div>
+
+        {/* FIXED BOTTOM SECTION */}
+
+        <div className="sidebar-footer">
+
+          <NavLink
+            to="/account"
+            className="sidebar-user"
+            onClick={onClose}
+          >
+            <div className="user-avatar">
+              {userName.charAt(0).toUpperCase()}
+            </div>
+
+            <div className="user-info">
+              <strong>{userName}</strong>
+              <small>{userEmail}</small>
+            </div>
+
+            <ChevronRight
+              size={16}
+              className="account-arrow"
+            />
+          </NavLink>
+
+          <button
+            type="button"
+            className="sidebar-signout"
+            onClick={handleSignOut}
+          >
+            <LogOut size={19} />
+            <span>Sign Out</span>
+          </button>
+
+          <div className="sidebar-version">
+            FINORA PERSONAL FINANCE
+          </div>
+
+        </div>
+
+      </aside>
+    </>
   );
 }
 

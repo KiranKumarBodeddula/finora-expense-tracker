@@ -1,6 +1,7 @@
 
 .account-page {
   padding: 10px;
+  color: #1B1F1D;
 }
 
 .account-heading {
@@ -8,23 +9,28 @@
 }
 
 .account-heading h1 {
+  font-family: 'Manrope', sans-serif;
   font-size: 26px;
-  color: #25243a;
+  font-weight: 750;
+  color: #1B1F1D;
   margin-bottom: 8px;
 }
 
 .account-heading p {
-  color: #88879a;
+  color: #6B6F68;
   font-size: 14px;
 }
 
+/* ACCOUNT CARDS */
+
 .account-card,
 .account-details-card {
-  background: #fff;
-  border: 1px solid #eeeef3;
+  background: #FFFFFF;
+  border: 1px solid #E6E0D2;
   border-radius: 14px;
   padding: 25px;
   margin-bottom: 20px;
+  box-shadow: 0 5px 20px rgba(15, 61, 46, 0.045);
 }
 
 .account-card {
@@ -34,8 +40,8 @@
 .account-avatar {
   width: 75px;
   height: 75px;
-  background: #eeeaff;
-  color: #8065e8;
+  background: #EAF0EB;
+  color: #0F3D2E;
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -44,14 +50,16 @@
 }
 
 .account-card h2 {
-  color: #25243a;
+  font-family: 'Manrope', sans-serif;
+  color: #1B1F1D;
   font-size: 21px;
   margin-bottom: 7px;
 }
 
 .account-card p {
-  color: #88879a;
+  color: #6B6F68;
   font-size: 14px;
+  overflow-wrap: anywhere;
 }
 
 .account-status {
@@ -60,22 +68,27 @@
   gap: 7px;
   margin-top: 15px;
   padding: 7px 13px;
-  background: #e9f8f0;
-  color: #249b63;
+  background: #EAF3EC;
+  color: #2E7D5B;
   border-radius: 20px;
   font-size: 12px;
+  font-weight: 600;
 }
 
 .account-status span {
   width: 7px;
   height: 7px;
-  background: #249b63;
+  background: #2E7D5B;
   border-radius: 50%;
 }
 
+/* ACCOUNT DETAILS */
+
 .account-details-card h3 {
-  color: #25243a;
+  font-family: 'Manrope', sans-serif;
+  color: #1B1F1D;
   margin-bottom: 20px;
+  font-size: 17px;
 }
 
 .account-detail {
@@ -83,41 +96,74 @@
   align-items: center;
   gap: 15px;
   padding: 17px 0;
-  border-bottom: 1px solid #eeeef3;
-  color: #8065e8;
+  border-bottom: 1px solid #E6E0D2;
+  color: #0F3D2E;
+  min-width: 0;
 }
 
 .account-detail:last-child {
   border-bottom: none;
 }
 
+.account-detail > svg {
+  flex-shrink: 0;
+}
+
 .account-detail div {
   display: flex;
   flex-direction: column;
   gap: 5px;
+  min-width: 0;
 }
 
 .account-detail small {
-  color: #88879a;
+  color: #6B6F68;
+  font-size: 12px;
 }
 
 .account-detail strong {
-  color: #25243a;
+  color: #1B1F1D;
   font-size: 14px;
-  word-break: break-word;
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .account-error {
-  color: #d14343;
+  color: #B3402F;
 }
+
+/* RESPONSIVE */
 
 @media (max-width: 600px) {
   .account-page {
     padding: 5px;
   }
 
+  .account-heading h1 {
+    font-size: 24px;
+  }
+
   .account-card,
   .account-details-card {
     padding: 18px;
+  }
+
+  .account-detail {
+    gap: 12px;
+  }
+}
+
+@media (max-width: 380px) {
+  .account-card,
+  .account-details-card {
+    padding: 15px;
+  }
+
+  .account-heading h1 {
+    font-size: 22px;
+  }
+
+  .account-detail strong {
+    font-size: 13px;
   }
 }
