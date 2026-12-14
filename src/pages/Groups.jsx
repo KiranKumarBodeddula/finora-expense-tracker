@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   ArrowDownLeft,
   Check,
@@ -13,9 +14,17 @@ import {
   formatMoney
 } from "../utils/financeStorage";
 import {
-  loadFinanceCollection,
-  saveFinanceCollection
-} from "../api/financeCollections";
+  acceptGroupInvite,
+  addSharedGroupActivity,
+  createGroupInvite,
+  createSharedGroup,
+  getGroupInvite,
+  loadSharedGroups,
+  removeSharedGroupMember,
+  revokeGroupInvite,
+  updateSharedGroup
+} from "../api/groups";
+import { useProductMode } from "../contexts/useProductMode";
 import "./ProductPages.css";
 
 const expenseCategories = ["Travel", "Food", "Stay", "Transport", "Activities", "Other"];
@@ -26,6 +35,16 @@ function getUserName() {
   } catch (error) {
     console.error("Unable to load group owner name:", error);
     return "You";
+  }
+}
+
+function getCurrentUserId() {
+  try {
+    const user = JSON.parse(localStorage.getItem("finora_user") || "{}");
+    return String(user._id || user.id || "");
+  } catch (error) {
+    console.error("Unable to load current account ID:", error);
+    return "";
   }
 }
 
@@ -178,7 +197,6 @@ function GroupForm({ group, onClose, onSave }) {
       target: targetAmount,
       startDate,
       endDate,
-      inviteCode: group?.inviteCode || Math.random().toString(36).slice(2, 8).toUpperCase(),
       ownerId: owner.id,
       members: [owner, ...extraMembers, ...retainedMembers],
       contributions: group?.contributions || [],
@@ -214,12 +232,16 @@ function GroupForm({ group, onClose, onSave }) {
   );
 }
 
-function GroupActionForm({ group, type, onClose, onSave }) {
+function GroupActionForm({ group, type, currentUserId, onClose, onSave }) {
   const [amount, setAmount] = useState("");
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState("");
-  const [memberId, setMemberId] = useState(group.members[0]?.id || "");
-  const [paidBy, setPaidBy] = useState(group.members[0]?.id || "");
+  const availableMembers = group.role === "owner"
+    ? group.members
+    : group.members.filter((member) => member.userId === currentUserId);
+  const ownMemberId = availableMembers[0]?.id || group.members[0]?.id || "";
+  const [memberId, setMemberId] = useState(ownMemberId);
+  const [paidBy, setPaidBy] = useState(ownMemberId);
   const [splitType, setSplitType] = useState("equal");
   const [rawShares, setRawShares] = useState({});
   const [error, setError] = useState("");
@@ -286,11 +308,11 @@ function GroupActionForm({ group, type, onClose, onSave }) {
           <label htmlFor="group-amount">Amount</label>
           <input id="group-amount" type="number" min="0.01" step="0.01" inputMode="decimal" placeholder="0.00" value={amount} onChange={(event) => setAmount(event.target.value)} />
           {type === "contribution" ? (
-            <><label htmlFor="contributor">Contributed by</label><select id="contributor" value={memberId} onChange={(event) => setMemberId(event.target.value)}>{group.members.map((member) => <option key={member.id} value={member.id}>{member.name}</option>)}</select></>
+            <><label htmlFor="contributor">Contributed by</label><select id="contributor" value={memberId} onChange={(event) => setMemberId(event.target.value)}>{availableMembers.map((member) => <option key={member.id} value={member.id}>{member.name}</option>)}</select></>
           ) : (
             <>
               <label htmlFor="expense-payer">Paid by</label>
-              <select id="expense-payer" value={paidBy} onChange={(event) => setPaidBy(event.target.value)}>{group.members.map((member) => <option key={member.id} value={member.id}>{member.name}</option>)}</select>
+              <select id="expense-payer" value={paidBy} onChange={(event) => setPaidBy(event.target.value)}>{availableMembers.map((member) => <option key={member.id} value={member.id}>{member.name}</option>)}</select>
               <label htmlFor="split-type">Split method</label>
               <select id="split-type" value={splitType} onChange={(event) => setSplitType(event.target.value)}>
                 <option value="equal">Split equally</option>
@@ -322,12 +344,22 @@ function Groups() {
   const [action, setAction] = useState(null);
   const [error, setError] = useState("");
   const [copiedCode, setCopiedCode] = useState("");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const inviteToken = searchParams.get("invite");
+  const { activeMode, modes, changeActiveMode } = useProductMode();
+  const currentUserId = getCurrentUserId();
+  const [inviteState, setInviteState] = useState({
+    loading: false,
+    invitation: null,
+    alreadyMember: false,
+    error: ""
+  });
   const groups = groupState.groups;
 
   useEffect(() => {
     let active = true;
 
-    loadFinanceCollection("groups")
+    loadSharedGroups()
       .then((loadedGroups) => {
         if (active) setGroupState({ groups: loadedGroups, error: "" });
       })
@@ -349,18 +381,87 @@ function Groups() {
     };
   }, []);
 
-  const saveGroups = async (updatedGroups) => {
-    const savedGroups = await saveFinanceCollection("groups", updatedGroups);
-    setGroupState({ groups: savedGroups, error: "" });
-    setError("");
+  useEffect(() => {
+    if (!inviteToken || activeMode === "personal" || !modes.includes("personal")) return;
+    try {
+      changeActiveMode("personal");
+    } catch (modeError) {
+      setError(modeError.message || "Unable to switch to Personal mode.");
+    }
+  }, [activeMode, changeActiveMode, inviteToken, modes]);
+
+  useEffect(() => {
+    let active = true;
+
+    if (!inviteToken) {
+      setInviteState({
+        loading: false,
+        invitation: null,
+        alreadyMember: false,
+        error: ""
+      });
+      return () => {
+        active = false;
+      };
+    }
+
+    setInviteState({
+      loading: true,
+      invitation: null,
+      alreadyMember: false,
+      error: ""
+    });
+    getGroupInvite(inviteToken)
+      .then((result) => {
+        if (!active) return;
+        setInviteState({
+          loading: false,
+          invitation: result.invitation,
+          alreadyMember: result.alreadyMember,
+          error: ""
+        });
+      })
+      .catch((inviteError) => {
+        if (!active) return;
+        setInviteState({
+          loading: false,
+          invitation: null,
+          alreadyMember: false,
+          error:
+            inviteError.response?.data?.message ||
+            inviteError.message ||
+            "Unable to load this group invitation."
+        });
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [inviteToken]);
+
+  const replaceGroup = (updatedGroup) => {
+    setGroupState((previous) => ({
+      groups: previous.groups.map((group) =>
+        group.recordId === updatedGroup.recordId ? updatedGroup : group
+      ),
+      error: ""
+    }));
   };
 
   const saveGroup = async (group) => {
-    const updatedGroups = modalGroup
-      ? groups.map((item) => item.id === modalGroup.id ? group : item)
-      : [...groups, group];
     try {
-      await saveGroups(updatedGroups);
+      const savedGroup = modalGroup
+        ? await updateSharedGroup(group)
+        : await createSharedGroup(group);
+      setGroupState((previous) => ({
+        groups: modalGroup
+          ? previous.groups.map((item) =>
+              item.recordId === savedGroup.recordId ? savedGroup : item
+            )
+          : [savedGroup, ...previous.groups],
+        error: ""
+      }));
+      setError("");
       setShowGroupForm(false);
       setModalGroup(null);
     } catch (writeError) {
@@ -373,11 +474,14 @@ function Groups() {
   };
 
   const saveAction = async (group, actionData) => {
-    const updatedGroup = actionData.kind === "contribution"
-      ? { ...group, contributions: [...(group.contributions || []), actionData.record] }
-      : { ...group, expenses: [...(group.expenses || []), actionData.record] };
     try {
-      await saveGroups(groups.map((item) => item.id === group.id ? updatedGroup : item));
+      const updatedGroup = await addSharedGroupActivity(
+        group.recordId,
+        actionData.kind,
+        actionData.record
+      );
+      replaceGroup(updatedGroup);
+      setError("");
       setAction(null);
     } catch (saveError) {
       setError(
@@ -401,11 +505,13 @@ function Groups() {
       settled: true
     };
     try {
-      await saveGroups(groups.map((item) =>
-        item.id === group.id
-          ? { ...item, settlements: [...(item.settlements || []), settlement] }
-          : item
-      ));
+      const updatedGroup = await addSharedGroupActivity(
+        group.recordId,
+        "settlement",
+        settlement
+      );
+      replaceGroup(updatedGroup);
+      setError("");
     } catch (saveError) {
       setError(
         saveError.response?.data?.message ||
@@ -416,17 +522,102 @@ function Groups() {
   };
 
   const copyInvite = async (group) => {
+    if (["localhost", "127.0.0.1", "::1"].includes(window.location.hostname)) {
+      setError("Open the deployed Finora app to create an invite your friends can open.");
+      return;
+    }
+
     try {
-      await navigator.clipboard.writeText(`${window.location.origin}/groups?invite=${group.inviteCode}`);
+      const token = await createGroupInvite(group.recordId);
+      const inviteUrl = new URL("/groups", window.location.origin);
+      inviteUrl.searchParams.set("invite", token);
+      replaceGroup({ ...group, inviteActive: true });
+      await navigator.clipboard.writeText(inviteUrl.toString());
       setCopiedCode(group.id);
+      setError("");
       window.setTimeout(() => setCopiedCode(""), 1800);
     } catch (copyError) {
       console.error("Unable to copy invite link:", copyError);
-      setError("Could not copy the invite link. Copy this code instead: " + group.inviteCode);
+      setError(
+        copyError.response?.data?.message ||
+        "Could not create or copy the invite link. Please try again."
+      );
     }
   };
 
-  const activeGroups = useMemo(() => groups.filter((group) => !group.closed), [groups]);
+  const revokeInvite = async (group) => {
+    try {
+      await revokeGroupInvite(group.recordId);
+      replaceGroup({ ...group, inviteActive: false });
+      setError("");
+    } catch (revokeError) {
+      setError(
+        revokeError.response?.data?.message ||
+        "Unable to revoke this invite."
+      );
+    }
+  };
+
+  const removeMember = async (group, member) => {
+    if (!window.confirm(`Remove ${member.name}'s access to ${group.name}?`)) return;
+
+    try {
+      const updatedGroup = await removeSharedGroupMember(
+        group.recordId,
+        member.userId
+      );
+      replaceGroup(updatedGroup);
+      setError("");
+    } catch (removeError) {
+      setError(
+        removeError.response?.data?.message ||
+        "Unable to remove this member."
+      );
+    }
+  };
+
+  const acceptInvite = async () => {
+    if (!inviteToken) return;
+
+    setInviteState((previous) => ({
+      ...previous,
+      loading: true,
+      error: ""
+    }));
+
+    try {
+      await acceptGroupInvite(inviteToken);
+      const loadedGroups = await loadSharedGroups();
+      setGroupState({ groups: loadedGroups, error: "" });
+      if (activeMode === "personal") {
+        setInviteState({
+          loading: false,
+          invitation: null,
+          alreadyMember: false,
+          error: ""
+        });
+        const nextParams = new URLSearchParams(searchParams);
+        nextParams.delete("invite");
+        setSearchParams(nextParams, { replace: true });
+      } else {
+        setInviteState((previous) => ({
+          ...previous,
+          loading: false,
+          alreadyMember: true,
+          error: ""
+        }));
+      }
+    } catch (acceptError) {
+      setInviteState((previous) => ({
+        ...previous,
+        loading: false,
+        error:
+          acceptError.response?.data?.message ||
+          acceptError.message ||
+          "Unable to join this group."
+      }));
+    }
+  };
 
   return (
     <div className="product-page">
@@ -438,8 +629,40 @@ function Groups() {
         }} disabled={loading}><Plus size={17} /> New group</button>
       </header>
 
-      <div className="product-notice"><Users size={17} /><span>Group contributions are savings toward a shared plan. Shared expenses create member balances; recording a settlement does not transfer money. Invite links can be copied, but cross-account collaboration is not connected yet.</span></div>
+      <div className="product-notice"><Users size={17} /><span>Signed-in users can join with an invite link. Members can add contributions, expenses, and settlements; only the owner can change group settings, invite members, or remove access.</span></div>
       {error && <div className="product-error" role="alert">{error}</div>}
+
+      {inviteToken && (
+        <section className="product-panel product-empty group-invite-panel" aria-live="polite">
+          {inviteState.loading ? (
+            <p>Checking invitation…</p>
+          ) : inviteState.error ? (
+            <>
+              <h2>Invitation unavailable</h2>
+              <p className="product-form-error" role="alert">{inviteState.error}</p>
+            </>
+          ) : inviteState.invitation ? (
+            <>
+              <h2>{inviteState.alreadyMember ? "You’re already in this group" : "Join this group?"}</h2>
+              <p><strong>{inviteState.invitation.groupName}</strong> · invited by {inviteState.invitation.ownerName}</p>
+              <p>{inviteState.invitation.memberCount} current group members</p>
+              {inviteState.alreadyMember ? (
+                activeMode === "personal" ? (
+                  <button type="button" className="button-primary" onClick={() => {
+                    const nextParams = new URLSearchParams(searchParams);
+                    nextParams.delete("invite");
+                    setSearchParams(nextParams, { replace: true });
+                  }}>View groups</button>
+                ) : (
+                  <p>This group is available below. Enable Personal mode to access Groups from the app navigation.</p>
+                )
+              ) : (
+                <button type="button" className="button-primary" onClick={acceptInvite}>Accept invite</button>
+              )}
+            </>
+          ) : null}
+        </section>
+      )}
 
       {loading ? (
         <section className="product-panel product-empty"><p>Loading groups…</p></section>
@@ -452,8 +675,7 @@ function Groups() {
         </section>
       ) : (
         <div className="group-list">
-          {activeGroups.length === 0 && <div className="product-empty"><p>All your groups are closed.</p></div>}
-          {activeGroups.map((group) => {
+          {groups.map((group) => {
             const totalContributed = (group.contributions || []).reduce((total, item) => total + Number(item.amount), 0);
             const totalExpenses = (group.expenses || []).reduce((total, item) => total + Number(item.amount), 0);
             const remainingTarget = Math.max(Number(group.target) - totalContributed, 0);
@@ -468,26 +690,30 @@ function Groups() {
                   <div className="group-title">
                     <h2>{group.name}</h2>
                     <p>{group.startDate ? formatDate(group.startDate) : "Dates not set"}{group.endDate ? ` – ${formatDate(group.endDate)}` : ""}</p>
+                    {group.closed && <span className="product-status">Closed</span>}
                   </div>
-                  <div className="product-row-actions">
-                    <button type="button" className="icon-button" aria-label={`Edit ${group.name}`} onClick={() => {
-                      setModalGroup(group);
-                      setShowGroupForm(true);
-                    }}>Edit</button>
-                    <button type="button" className="icon-button" title="Close group" onClick={async () => {
-                      if (window.confirm(`Close ${group.name}? You can still view its activity.`)) {
-                        try {
-                          await saveGroups(groups.map((item) => item.id === group.id ? { ...item, closed: true } : item));
-                        } catch (saveError) {
-                          setError(
-                            saveError.response?.data?.message ||
-                            saveError.message ||
-                            "Unable to close this group."
-                          );
+                  {group.role === "owner" && (
+                    <div className="product-row-actions">
+                      <button type="button" className="icon-button" aria-label={`Edit ${group.name}`} onClick={() => {
+                        setModalGroup(group);
+                        setShowGroupForm(true);
+                      }}>Edit</button>
+                      {!group.closed && <button type="button" className="icon-button" title="Close group" onClick={async () => {
+                        if (window.confirm(`Close ${group.name}? You can still view its activity.`)) {
+                          try {
+                            const updatedGroup = await updateSharedGroup({ ...group, closed: true });
+                            replaceGroup(updatedGroup);
+                          } catch (saveError) {
+                            setError(
+                              saveError.response?.data?.message ||
+                              saveError.message ||
+                              "Unable to close this group."
+                            );
+                          }
                         }
-                      }
-                    }}>Close</button>
-                  </div>
+                      }}>Close</button>}
+                    </div>
+                  )}
                 </div>
 
                 <div className="group-metrics">
@@ -501,10 +727,15 @@ function Groups() {
 
                 <div className="group-members-heading">
                   <h3>Members <span>{group.members.length}</span></h3>
-                  <button type="button" className="invite-button" onClick={() => copyInvite(group)}>
-                    {copiedCode === group.id ? <Check size={15} /> : <Copy size={15} />}
-                    {copiedCode === group.id ? "Copied" : `Invite · ${group.inviteCode}`}
-                  </button>
+                  {group.role === "owner" && !group.closed && (
+                    <div className="product-row-actions">
+                      <button type="button" className="invite-button" onClick={() => copyInvite(group)}>
+                        {copiedCode === group.id ? <Check size={15} /> : <Copy size={15} />}
+                        {copiedCode === group.id ? "Copied" : "Copy invite link"}
+                      </button>
+                      {group.inviteActive && <button type="button" className="icon-button" onClick={() => revokeInvite(group)}>Revoke</button>}
+                    </div>
+                  )}
                 </div>
                 <div className="group-members">
                   {group.members.map((person) => {
@@ -513,15 +744,20 @@ function Groups() {
                       .reduce((total, item) => total + Number(item.amount), 0);
                     return <div className="group-member" key={person.id}>
                       <span className="group-avatar">{person.name.slice(0, 1).toUpperCase()}</span>
-                      <span><strong>{person.name}</strong><small>{person.role === "owner" ? "Organizer" : "Member"}</small></span>
+                      <span><strong>{person.name}</strong><small>{person.role === "owner" ? "Organizer" : person.userId ? "Joined account" : "Member"}</small></span>
                       <b>{formatMoney(contribution)}</b>
+                      {group.role === "owner" && person.userId && person.role !== "owner" && (
+                        <button type="button" className="icon-button danger-action" onClick={() => removeMember(group, person)}>Remove access</button>
+                      )}
                     </div>;
                   })}
                 </div>
 
                 <div className="group-actions">
-                  <button type="button" className="button-secondary" onClick={() => setAction({ group, type: "contribution" })}><Plus size={15} /> Add contribution</button>
-                  <button type="button" className="button-secondary" onClick={() => setAction({ group, type: "expense" })}><Receipt size={15} /> Add expense</button>
+                  {!group.closed && <>
+                    <button type="button" className="button-secondary" onClick={() => setAction({ group, type: "contribution" })}><Plus size={15} /> Add contribution</button>
+                    <button type="button" className="button-secondary" onClick={() => setAction({ group, type: "expense" })}><Receipt size={15} /> Add expense</button>
+                  </>}
                 </div>
 
                 <div className="group-detail-grid">
@@ -542,7 +778,9 @@ function Groups() {
                       <div className="group-debt-row" key={`${debt.fromId}-${debt.toId}-${index}`}>
                         <span><strong>{member(debt.fromId)}</strong><small>owes</small><strong>{member(debt.toId)}</strong></span>
                         <b>{formatMoney(debt.amount)}</b>
-                        <button type="button" className="settle-button" onClick={() => settleDebt(group, debt)}>Settle</button>
+                        {!group.closed && (group.role === "owner" || group.members.some((item) => item.userId === currentUserId && [debt.fromId, debt.toId].includes(item.id))) && (
+                          <button type="button" className="settle-button" onClick={() => settleDebt(group, debt)}>Settle</button>
+                        )}
                       </div>
                     ))}
                   </section>
@@ -570,7 +808,7 @@ function Groups() {
         setShowGroupForm(false);
         setModalGroup(null);
       }} onSave={saveGroup} />}
-      {action && <GroupActionForm group={action.group} type={action.type} onClose={() => setAction(null)} onSave={(actionData) => saveAction(action.group, actionData)} />}
+      {action && <GroupActionForm group={action.group} type={action.type} currentUserId={currentUserId} onClose={() => setAction(null)} onSave={(actionData) => saveAction(action.group, actionData)} />}
     </div>
   );
 }

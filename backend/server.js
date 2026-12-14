@@ -9,6 +9,8 @@ const protect = require("./middleware/authMiddleware");
 const transactionRoutes = require("./routes/transactionRoutes");
 const budgetRoutes = require("./routes/budgetRoutes");
 const financeCollectionRoutes = require("./routes/financeCollectionRoutes");
+const sharedGroupRoutes = require("./routes/sharedGroupRoutes");
+const groupInviteRoutes = require("./routes/groupInviteRoutes");
 
 const app = express();
 
@@ -21,6 +23,8 @@ app.use("/api/auth", authRoutes);
 app.use("/api/transactions", transactionRoutes);
 app.use("/api/budgets", budgetRoutes);
 app.use("/api/finance-data", financeCollectionRoutes);
+app.use("/api/groups", sharedGroupRoutes);
+app.use("/api/group-invites", groupInviteRoutes);
 
 // Home Route
 app.get("/", (req, res) => {

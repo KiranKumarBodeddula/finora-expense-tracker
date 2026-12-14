@@ -48,7 +48,7 @@ function Login() {
 
       if (response.data.requiresVerification) {
         navigate("/verify-email", {
-          state: { email: cleanEmail }
+          state: { email: cleanEmail, from: location.state?.from }
         });
         return;
       }
@@ -64,11 +64,11 @@ function Login() {
         JSON.stringify(response.data.user)
       );
 
-      navigate("/", { replace: true });
+      navigate(location.state?.from || "/", { replace: true });
     } catch (err) {
       if (err.response?.data?.requiresVerification) {
         navigate("/verify-email", {
-          state: { email: cleanEmail }
+          state: { email: cleanEmail, from: location.state?.from }
         });
         return;
       }
@@ -235,7 +235,7 @@ function Login() {
           </div>
 
           <p className="login-signup-text">
-            New to Finora? <Link to="/signup">Create an account</Link>
+            New to Finora? <Link to="/signup" state={{ from: location.state?.from }}>Create an account</Link>
           </p>
 
           <p className="login-copyright">

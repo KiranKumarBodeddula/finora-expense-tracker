@@ -34,6 +34,7 @@ import {
 } from "../utils/financeStorage";
 import { getBillOccurrence, loadBillPlans } from "../utils/billPlans";
 import { loadFinanceCollection } from "../api/financeCollections";
+import { loadSharedGroups } from "../api/groups";
 import "./Dashboard.css";
 
 const COLORS = [
@@ -141,7 +142,7 @@ function Dashboard() {
 
     Promise.all([
       loadFinanceCollection("goals"),
-      loadFinanceCollection("groups")
+      loadSharedGroups()
     ])
       .then(([loadedGoals, loadedGroups]) => {
         if (!active) return;

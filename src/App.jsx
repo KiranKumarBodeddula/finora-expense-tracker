@@ -1,6 +1,6 @@
 
 import { useEffect, useRef, useState } from "react";
-import { Routes, Route, Navigate, useNavigate } from "react-router-dom";
+import { Routes, Route, Navigate, useLocation, useNavigate } from "react-router-dom";
 
 import Sidebar from "./components/Sidebar";
 import Navbar from "./components/Navbar";
@@ -35,15 +35,19 @@ import "./App.css";
 function MainLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { activeMode } = useProductMode();
+  const location = useLocation();
   const navigate = useNavigate();
   const previousMode = useRef(activeMode);
 
   useEffect(() => {
     if (previousMode.current !== activeMode) {
       previousMode.current = activeMode;
-      navigate("/", { replace: true });
+      if (!(location.pathname === "/groups" &&
+        new URLSearchParams(location.search).has("invite"))) {
+        navigate("/", { replace: true });
+      }
     }
-  }, [activeMode, navigate]);
+  }, [activeMode, location.pathname, location.search, navigate]);
 
   const openSidebar = () => {
     setSidebarOpen(true);
@@ -98,6 +102,11 @@ function MainLayout() {
 
 function ModeRoute({ mode, children }) {
   const { activeMode, modes } = useProductMode();
+  const location = useLocation();
+  if (mode === "personal" && location.pathname === "/groups" &&
+    new URLSearchParams(location.search).has("invite")) {
+    return children;
+  }
   if (!modes.includes(mode) || activeMode !== mode) return <Navigate to="/" replace />;
   return children;
 }

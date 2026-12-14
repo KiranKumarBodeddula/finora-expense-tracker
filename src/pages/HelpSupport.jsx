@@ -26,6 +26,11 @@ const faqs = [
       "Go to the Transactions page. Find the transaction you want to change and use its Edit or Delete action. Changes are saved to your account."
   },
   {
+    question: "How do I invite someone to a group?",
+    answer:
+      "Open Groups and choose Copy invite link on a group you own. Send the link to your friend. They must sign in or create an account and accept the invitation before they can view the group."
+  },
+  {
     question: "How do I create a budget?",
     answer:
       "Open the Budgets page, select Add Budget, choose a category and enter your monthly spending limit. Your budgets are saved in MongoDB."

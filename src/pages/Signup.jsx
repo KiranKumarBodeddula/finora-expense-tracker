@@ -1,6 +1,6 @@
 
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   Wallet,
   Eye,
@@ -22,6 +22,7 @@ import "./Signup.css";
 
 function Signup() {
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -85,7 +86,7 @@ function Signup() {
 
       if (response.data.success && response.data.requiresVerification) {
         navigate("/verify-email", {
-          state: { email: cleanEmail }
+          state: { email: cleanEmail, from: location.state?.from }
         });
         return;
       }
@@ -388,7 +389,7 @@ function Signup() {
 
           <p className="signup-login-link">
             Already have an account?
-            <Link to="/login"> Sign in</Link>
+            <Link to="/login" state={{ from: location.state?.from }}> Sign in</Link>
           </p>
 
           <p className="signup-copyright">

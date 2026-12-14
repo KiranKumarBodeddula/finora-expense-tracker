@@ -61,7 +61,8 @@ function VerifyEmail() {
         navigate("/login", {
           replace: true,
           state: {
-            message: "Your email is verified. Please sign in."
+            message: "Your email is verified. Please sign in.",
+            from: location.state?.from
           }
         });
       }, 1500);
@@ -106,7 +107,7 @@ function VerifyEmail() {
           <Wallet size={35} />
           <h2>Verification session not found</h2>
           <p>Please register again to receive your verification code.</p>
-          <Link to="/signup">Go to Sign Up</Link>
+          <Link to="/signup" state={{ from: location.state?.from }}>Go to Sign Up</Link>
         </div>
       </main>
     );
@@ -115,7 +116,7 @@ function VerifyEmail() {
   return (
     <main className="verify-page">
 
-      <Link to="/login" className="verify-brand">
+      <Link to="/login" state={{ from: location.state?.from }} className="verify-brand">
         <span className="verify-brand-icon">
           <Wallet size={24} />
         </span>
