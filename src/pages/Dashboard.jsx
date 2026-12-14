@@ -30,10 +30,10 @@ import { Link } from "react-router-dom";
 import API from "../api/axios";
 import {
   formatDate,
-  formatMoney,
-  readFinanceCollection
+  formatMoney
 } from "../utils/financeStorage";
 import { getBillOccurrence, loadBillPlans } from "../utils/billPlans";
+import { loadFinanceCollection } from "../api/financeCollections";
 import "./Dashboard.css";
 
 const COLORS = [
@@ -63,13 +63,11 @@ function getLocalDashboardData() {
   try {
     return {
       bills: loadBillPlans(),
-      goals: readFinanceCollection("goals"),
-      groups: readFinanceCollection("groups"),
       error: ""
     };
   } catch (error) {
     console.error("Unable to load overview planning data:", error);
-    return { bills: [], goals: [], groups: [], error: error.message };
+    return { bills: [], error: error.message };
   }
 }
 
@@ -86,6 +84,8 @@ function Dashboard() {
   const [budgets, setBudgets] = useState([]);
   const [loading, setLoading] = useState(true);
   const [apiError, setApiError] = useState("");
+  const [goals, setGoals] = useState([]);
+  const [groups, setGroups] = useState([]);
   const [period, setPeriod] = useState("month");
   const [selectedMonth, setSelectedMonth] = useState(() => new Date().toISOString().slice(0, 7));
   const [localData] = useState(getLocalDashboardData);
@@ -128,6 +128,32 @@ function Dashboard() {
       .catch((error) => {
         if (active) {
           setApiError(error.response?.data?.message || "Unable to load budget summary.");
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+
+    Promise.all([
+      loadFinanceCollection("goals"),
+      loadFinanceCollection("groups")
+    ])
+      .then(([loadedGoals, loadedGroups]) => {
+        if (!active) return;
+        setGoals(loadedGoals);
+        setGroups(loadedGroups);
+      })
+      .catch((error) => {
+        if (active) {
+          setApiError(
+            error.response?.data?.message ||
+            "Unable to load goals and groups."
+          );
         }
       });
 
@@ -271,11 +297,11 @@ function Dashboard() {
     .filter(({ occurrence }) => occurrence.dayDifference <= 7)
     .sort((first, second) => first.occurrence.dueDate - second.occurrence.dueDate)
     .slice(0, 3);
-  const goalRows = localData.goals.slice(0, 3).map((goal) => ({
+  const goalRows = goals.slice(0, 3).map((goal) => ({
     ...goal,
     saved: getGoalSaved(goal)
   }));
-  const groupTotal = localData.groups.reduce(
+  const groupTotal = groups.reduce(
     (total, group) => total + (group.contributions || []).reduce(
       (sum, entry) => sum + Number(entry.amount),
       0
@@ -449,10 +475,10 @@ function Dashboard() {
             <div><span className="overview-planning-icon group"><Users size={17} /></span><h2>Group plans</h2></div>
             <Link to="/groups">View</Link>
           </div>
-          <p className="overview-summary-amount">{formatCurrency(groupTotal)} <small>contributed across {localData.groups.length} groups</small></p>
-          {localData.groups.length ? (
+          <p className="overview-summary-amount">{formatCurrency(groupTotal)} <small>contributed across {groups.length} groups</small></p>
+          {groups.length ? (
             <div className="overview-small-list">
-              {localData.groups.slice(0, 2).map((group) => {
+              {groups.slice(0, 2).map((group) => {
                 const contributed = (group.contributions || []).reduce((sum, entry) => sum + Number(entry.amount), 0);
                 return <div key={group.id}><span>{group.name}</span><strong>{formatCurrency(contributed)} / {formatCurrency(group.target)}</strong></div>;
               })}

@@ -43,12 +43,12 @@ const faqs = [
   {
     question: "Where is my financial data saved?",
     answer:
-      "Your account information, transactions and budgets are stored in MongoDB. Your authentication token is stored in your browser. Currency and appearance preferences are currently saved in localStorage."
+      "Your account information, transactions, budgets, goals and group plans are stored in MongoDB. Your authentication token is stored in your browser. Currency, appearance preferences and bill reminders are currently saved in localStorage."
   },
   {
     question: "Can I use Finora on another device?",
     answer:
-      "Yes. Log in using your registered account on another device to access your account's saved transactions and budgets."
+      "Yes. Log in using your registered account on another device to access your account's saved transactions, budgets, goals and group plans."
   },
   {
     question: "How do I keep my account secure?",

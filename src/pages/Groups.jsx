@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowDownLeft,
   Check,
@@ -10,10 +10,12 @@ import {
 } from "lucide-react";
 import {
   formatDate,
-  formatMoney,
-  readFinanceCollection,
-  writeFinanceCollection
+  formatMoney
 } from "../utils/financeStorage";
+import {
+  loadFinanceCollection,
+  saveFinanceCollection
+} from "../api/financeCollections";
 import "./ProductPages.css";
 
 const expenseCategories = ["Travel", "Food", "Stay", "Transport", "Activities", "Other"];
@@ -24,14 +26,6 @@ function getUserName() {
   } catch (error) {
     console.error("Unable to load group owner name:", error);
     return "You";
-  }
-}
-
-function getInitialGroups() {
-  try {
-    return { groups: readFinanceCollection("groups"), error: "" };
-  } catch (error) {
-    return { groups: [], error: error.message };
   }
 }
 
@@ -198,7 +192,7 @@ function GroupForm({ group, onClose, onSave }) {
     <div className="product-modal-overlay" onMouseDown={onClose}>
       <section className="product-modal" role="dialog" aria-modal="true" aria-labelledby="group-form-heading" onMouseDown={(event) => event.stopPropagation()}>
         <div className="product-modal-heading">
-          <div><span className="product-eyebrow">SHARED PLAN</span><h2 id="group-form-heading">{group ? "Edit plan" : "Create a group plan"}</h2><p>Plans are stored in this browser. Members with recorded activity are kept when editing.</p></div>
+          <div><span className="product-eyebrow">SHARED PLAN</span><h2 id="group-form-heading">{group ? "Edit plan" : "Create a group plan"}</h2><p>Plans are saved to your account. Members with recorded activity are kept when editing.</p></div>
           <button type="button" className="icon-button" onClick={onClose} aria-label="Close"><X size={19} /></button>
         </div>
         <form className="product-form" onSubmit={submit}>
@@ -321,47 +315,80 @@ function GroupActionForm({ group, type, onClose, onSave }) {
 }
 
 function Groups() {
-  const [groupState, setGroupState] = useState(getInitialGroups);
+  const [groupState, setGroupState] = useState({ groups: [], error: "" });
+  const [loading, setLoading] = useState(true);
   const [modalGroup, setModalGroup] = useState(null);
   const [showGroupForm, setShowGroupForm] = useState(false);
   const [action, setAction] = useState(null);
-  const [error, setError] = useState(groupState.error);
+  const [error, setError] = useState("");
   const [copiedCode, setCopiedCode] = useState("");
   const groups = groupState.groups;
 
-  const saveGroups = (updatedGroups) => {
-    try {
-      writeFinanceCollection("groups", updatedGroups);
-      setGroupState({ groups: updatedGroups, error: "" });
-      setError("");
-    } catch (writeError) {
-      setError(writeError.message);
-      throw writeError;
-    }
+  useEffect(() => {
+    let active = true;
+
+    loadFinanceCollection("groups")
+      .then((loadedGroups) => {
+        if (active) setGroupState({ groups: loadedGroups, error: "" });
+      })
+      .catch((loadError) => {
+        if (active) {
+          setError(
+            loadError.response?.data?.message ||
+            loadError.message ||
+            "Unable to load groups."
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const saveGroups = async (updatedGroups) => {
+    const savedGroups = await saveFinanceCollection("groups", updatedGroups);
+    setGroupState({ groups: savedGroups, error: "" });
+    setError("");
   };
 
-  const saveGroup = (group) => {
+  const saveGroup = async (group) => {
     const updatedGroups = modalGroup
       ? groups.map((item) => item.id === modalGroup.id ? group : item)
       : [...groups, group];
     try {
-      saveGroups(updatedGroups);
+      await saveGroups(updatedGroups);
       setShowGroupForm(false);
       setModalGroup(null);
     } catch (writeError) {
-      setError(writeError.message);
+      setError(
+        writeError.response?.data?.message ||
+        writeError.message ||
+        "Unable to save this group."
+      );
     }
   };
 
-  const saveAction = (group, actionData) => {
+  const saveAction = async (group, actionData) => {
     const updatedGroup = actionData.kind === "contribution"
       ? { ...group, contributions: [...(group.contributions || []), actionData.record] }
       : { ...group, expenses: [...(group.expenses || []), actionData.record] };
-    saveGroups(groups.map((item) => item.id === group.id ? updatedGroup : item));
-    setAction(null);
+    try {
+      await saveGroups(groups.map((item) => item.id === group.id ? updatedGroup : item));
+      setAction(null);
+    } catch (saveError) {
+      setError(
+        saveError.response?.data?.message ||
+        saveError.message ||
+        "Unable to save this group activity."
+      );
+    }
   };
 
-  const settleDebt = (group, debt) => {
+  const settleDebt = async (group, debt) => {
     const from = group.members.find((member) => member.id === debt.fromId);
     const to = group.members.find((member) => member.id === debt.toId);
     if (!window.confirm(`Record ${from?.name} settling ${formatMoney(debt.amount)} with ${to?.name}? No money is transferred by Finora.`)) return;
@@ -373,11 +400,19 @@ function Groups() {
       date: new Date().toISOString().slice(0, 10),
       settled: true
     };
-    saveGroups(groups.map((item) =>
-      item.id === group.id
-        ? { ...item, settlements: [...(item.settlements || []), settlement] }
-        : item
-    ));
+    try {
+      await saveGroups(groups.map((item) =>
+        item.id === group.id
+          ? { ...item, settlements: [...(item.settlements || []), settlement] }
+          : item
+      ));
+    } catch (saveError) {
+      setError(
+        saveError.response?.data?.message ||
+        saveError.message ||
+        "Unable to save this settlement."
+      );
+    }
   };
 
   const copyInvite = async (group) => {
@@ -400,13 +435,15 @@ function Groups() {
         <button type="button" className="button-primary" onClick={() => {
           setModalGroup(null);
           setShowGroupForm(true);
-        }}><Plus size={17} /> New group</button>
+        }} disabled={loading}><Plus size={17} /> New group</button>
       </header>
 
       <div className="product-notice"><Users size={17} /><span>Group contributions are savings toward a shared plan. Shared expenses create member balances; recording a settlement does not transfer money. Invite links can be copied, but cross-account collaboration is not connected yet.</span></div>
       {error && <div className="product-error" role="alert">{error}</div>}
 
-      {groups.length === 0 ? (
+      {loading ? (
+        <section className="product-panel product-empty"><p>Loading groups…</p></section>
+      ) : groups.length === 0 ? (
         <section className="product-panel product-empty group-empty">
           <Users size={35} />
           <h2>Make a plan together</h2>
@@ -437,9 +474,17 @@ function Groups() {
                       setModalGroup(group);
                       setShowGroupForm(true);
                     }}>Edit</button>
-                    <button type="button" className="icon-button" title="Close group" onClick={() => {
+                    <button type="button" className="icon-button" title="Close group" onClick={async () => {
                       if (window.confirm(`Close ${group.name}? You can still view its activity.`)) {
-                        saveGroups(groups.map((item) => item.id === group.id ? { ...item, closed: true } : item));
+                        try {
+                          await saveGroups(groups.map((item) => item.id === group.id ? { ...item, closed: true } : item));
+                        } catch (saveError) {
+                          setError(
+                            saveError.response?.data?.message ||
+                            saveError.message ||
+                            "Unable to close this group."
+                          );
+                        }
                       }
                     }}>Close</button>
                   </div>

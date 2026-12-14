@@ -13,10 +13,12 @@ import {
 import API from "../api/axios";
 import {
   formatDate,
-  formatMoney,
-  readFinanceCollection,
-  writeFinanceCollection
+  formatMoney
 } from "../utils/financeStorage";
+import {
+  loadFinanceCollection,
+  saveFinanceCollection
+} from "../api/financeCollections";
 import "./ProductPages.css";
 
 const categories = ["Travel", "Emergency fund", "Home", "Education", "Purchase", "Other"];
@@ -30,14 +32,6 @@ const emptyGoal = {
   image: "",
   notes: ""
 };
-
-function getInitialGoals() {
-  try {
-    return { goals: readFinanceCollection("goals"), error: "" };
-  } catch (error) {
-    return { goals: [], error: error.message };
-  }
-}
 
 function GoalForm({ goal, onClose, onSave }) {
   const [form, setForm] = useState(() => goal ? {
@@ -232,14 +226,40 @@ function getGoalSaved(goal) {
 }
 
 function Goals() {
-  const [goalState, setGoalState] = useState(getInitialGoals);
+  const [goalState, setGoalState] = useState({ goals: [], error: "" });
   const [transactions, setTransactions] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [modalGoal, setModalGoal] = useState(null);
   const [showGoalForm, setShowGoalForm] = useState(false);
   const [entryGoal, setEntryGoal] = useState(null);
   const [today] = useState(() => new Date());
-  const [error, setError] = useState(goalState.error);
+  const [error, setError] = useState("");
   const goals = goalState.goals;
+
+  useEffect(() => {
+    let active = true;
+
+    loadFinanceCollection("goals")
+      .then((loadedGoals) => {
+        if (active) setGoalState({ goals: loadedGoals, error: "" });
+      })
+      .catch((loadError) => {
+        if (active) {
+          setError(
+            loadError.response?.data?.message ||
+            loadError.message ||
+            "Unable to load goals."
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -263,31 +283,30 @@ function Goals() {
     };
   }, []);
 
-  const saveGoals = (updatedGoals) => {
-    try {
-      writeFinanceCollection("goals", updatedGoals);
-      setGoalState({ goals: updatedGoals, error: "" });
-      setError("");
-    } catch (writeError) {
-      setError(writeError.message);
-      throw writeError;
-    }
+  const saveGoals = async (updatedGoals) => {
+    const savedGoals = await saveFinanceCollection("goals", updatedGoals);
+    setGoalState({ goals: savedGoals, error: "" });
+    setError("");
   };
 
-  const saveGoal = (goal, setFormError) => {
+  const saveGoal = async (goal, setFormError) => {
     try {
       const updatedGoals = modalGoal
         ? goals.map((item) => item.id === modalGoal.id ? goal : item)
         : [...goals, goal];
-      saveGoals(updatedGoals);
+      await saveGoals(updatedGoals);
       setShowGoalForm(false);
       setModalGoal(null);
     } catch (writeError) {
-      setFormError(writeError.message);
+      setFormError(
+        writeError.response?.data?.message ||
+        writeError.message ||
+        "Unable to save this goal."
+      );
     }
   };
 
-  const addEntry = (goal, entry, setFormError) => {
+  const addEntry = async (goal, entry, setFormError) => {
     const saved = getGoalSaved(goal);
     if (entry.type === "withdrawal" && entry.amount > saved) {
       setFormError("Withdrawal cannot be greater than the amount saved.");
@@ -295,20 +314,32 @@ function Goals() {
     }
 
     try {
-      saveGoals(goals.map((item) =>
+      await saveGoals(goals.map((item) =>
         item.id === goal.id
           ? { ...item, entries: [...(item.entries || []), entry] }
           : item
       ));
       setEntryGoal(null);
     } catch (writeError) {
-      setFormError(writeError.message);
+      setFormError(
+        writeError.response?.data?.message ||
+        writeError.message ||
+        "Unable to save this entry."
+      );
     }
   };
 
-  const deleteGoal = (goal) => {
+  const deleteGoal = async (goal) => {
     if (!window.confirm(`Delete the ${goal.name} goal and its history?`)) return;
-    saveGoals(goals.filter((item) => item.id !== goal.id));
+    try {
+      await saveGoals(goals.filter((item) => item.id !== goal.id));
+    } catch (saveError) {
+      setError(
+        saveError.response?.data?.message ||
+        saveError.message ||
+        "Unable to delete this goal."
+      );
+    }
   };
 
   const goalStats = useMemo(() => goals.reduce((stats, goal) => {
@@ -336,7 +367,7 @@ function Goals() {
         <button type="button" className="button-primary" onClick={() => {
           setModalGoal(null);
           setShowGoalForm(true);
-        }}><Plus size={17} /> New goal</button>
+        }} disabled={loading}><Plus size={17} /> New goal</button>
       </header>
 
       {error && <div className="product-error" role="alert">{error}</div>}
@@ -347,7 +378,9 @@ function Goals() {
         <article className="product-summary-card"><span>Goals reached</span><strong>{goalStats.complete}</strong><small>Keep building momentum</small></article>
       </section>
 
-      {goals.length === 0 ? (
+      {loading ? (
+        <section className="product-panel product-empty"><p>Loading goals…</p></section>
+      ) : goals.length === 0 ? (
         <section className="product-panel product-empty">
           <Target size={34} />
           <h2>Your next milestone starts here</h2>
