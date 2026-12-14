@@ -24,10 +24,10 @@ const userSchema = new mongoose.Schema(
       select: false
     },
 
-    // Email verification
+    // Legacy users have no flag; new registrations explicitly set it false.
     emailVerified: {
       type: Boolean,
-      default: false
+      default: true
     },
 
     // Hashed OTP, not the original OTP

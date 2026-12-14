@@ -8,6 +8,10 @@ const RESEND_WAIT = 60 * 1000;
 const MAX_ATTEMPTS = 5;
 const emailOf = (value) => typeof value === "string" ? value.trim().toLowerCase() : "";
 const otpData = () => ({ code: generateOtp(), expires: new Date(Date.now() + OTP_TTL), sentAt: new Date() });
+const emailDeliveryUnavailable = (res) => res.status(503).json({
+  success: false,
+  message: "Email delivery is unavailable right now. Please try again later."
+});
 
 async function issueVerificationOtp(user) {
   const otp = otpData();
@@ -16,7 +20,13 @@ async function issueVerificationOtp(user) {
   user.emailVerificationLastSentAt = otp.sentAt;
   user.emailVerificationAttempts = 0;
   await user.save();
-  await sendVerificationEmail(user.email, otp.code);
+  try {
+    await sendVerificationEmail(user.email, otp.code);
+  } catch (error) {
+    user.emailVerificationLastSentAt = undefined;
+    await user.save();
+    throw error;
+  }
 }
 
 const registerUser = async (req, res) => {
@@ -29,12 +39,23 @@ const registerUser = async (req, res) => {
     let user = await User.findOne({ email }).select("+emailVerificationOtpHash +emailVerificationOtpExpires +emailVerificationAttempts +emailVerificationLastSentAt");
     if (user?.emailVerified) return res.status(409).json({ success: false, message: "An account with this email already exists." });
     const hashedPassword = await bcrypt.hash(password, 12);
-    if (user) { user.name = name; user.password = hashedPassword; }
-    else user = new User({ name, email, password: hashedPassword });
+    if (user) {
+      user.name = name;
+      user.password = hashedPassword;
+      user.emailVerified = false;
+    } else {
+      user = new User({
+        name,
+        email,
+        password: hashedPassword,
+        emailVerified: false
+      });
+    }
     await issueVerificationOtp(user);
     return res.status(201).json({ success: true, requiresVerification: true, message: "Account created. Check your email for the verification code." });
   } catch (error) {
     if (error.code === 11000) return res.status(409).json({ success: false, message: "An account with this email already exists." });
+    if (error.code === "EMAIL_CONFIG_MISSING" || error.code === "EMAIL_DELIVERY_FAILED") return emailDeliveryUnavailable(res);
     return res.status(500).json({ success: false, message: "Unable to create your account or send the verification email." });
   }
 };
@@ -70,7 +91,10 @@ const resendVerificationOtp = async (req, res) => {
     if (user.emailVerificationLastSentAt && Date.now() - user.emailVerificationLastSentAt.getTime() < RESEND_WAIT) return res.status(429).json({ success: false, message: "Please wait before requesting another code." });
     await issueVerificationOtp(user);
     return res.status(200).json({ success: true, message: "A new verification code has been sent." });
-  } catch (error) { return res.status(500).json({ success: false, message: "Unable to send the verification email." }); }
+  } catch (error) {
+    if (error.code === "EMAIL_CONFIG_MISSING" || error.code === "EMAIL_DELIVERY_FAILED") return emailDeliveryUnavailable(res);
+    return res.status(500).json({ success: false, message: "Unable to send the verification email." });
+  }
 };
 
 const forgotPassword = async (req, res) => {
@@ -85,9 +109,18 @@ const forgotPassword = async (req, res) => {
     user.passwordResetLastSentAt = otp.sentAt;
     user.passwordResetAttempts = 0;
     await user.save();
-    await sendPasswordResetEmail(user.email, otp.code);
+    try {
+      await sendPasswordResetEmail(user.email, otp.code);
+    } catch (error) {
+      user.passwordResetLastSentAt = undefined;
+      await user.save();
+      throw error;
+    }
     return res.status(200).json({ success: true, message: "If an account exists for this email, a reset code has been sent." });
-  } catch (error) { return res.status(500).json({ success: false, message: "Unable to send the password reset code." }); }
+  } catch (error) {
+    if (error.code === "EMAIL_CONFIG_MISSING" || error.code === "EMAIL_DELIVERY_FAILED") return emailDeliveryUnavailable(res);
+    return res.status(500).json({ success: false, message: "Unable to send the password reset code." });
+  }
 };
 
 const verifyPasswordResetOtp = async (req, res) => {
