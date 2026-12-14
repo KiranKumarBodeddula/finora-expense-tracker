@@ -18,6 +18,7 @@ import {
 } from "recharts";
 
 import API from "../api/axios";
+import { formatMoney } from "../utils/financeStorage";
 import "./Analytics.css";
 
 const COLORS = [
@@ -46,6 +47,7 @@ function Analytics() {
   const [transactions, setTransactions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [apiError, setApiError] = useState("");
+  const [period, setPeriod] = useState("month");
 
   // Fetch transactions from MongoDB
   useEffect(() => {
@@ -71,32 +73,50 @@ function Analytics() {
     fetchTransactions();
   }, []);
 
+  const periodTransactions = useMemo(() => {
+    if (period === "all") return transactions;
+
+    const cutoff = new Date();
+    cutoff.setHours(0, 0, 0, 0);
+
+    if (period === "day") {
+      cutoff.setDate(cutoff.getDate());
+    } else if (period === "week") {
+      cutoff.setDate(cutoff.getDate() - 6);
+    } else if (period === "month") {
+      cutoff.setMonth(cutoff.getMonth(), 1);
+    } else if (period === "year") {
+      cutoff.setMonth(0, 1);
+    }
+
+    return transactions.filter((item) => {
+      const date = new Date(`${item.date}T00:00:00`);
+      return !Number.isNaN(date.getTime()) && date >= cutoff;
+    });
+  }, [period, transactions]);
+
   // Calculate total income
   const totalIncome = useMemo(() => {
-    return transactions
+    return periodTransactions
       .filter((item) => item.type === "income")
       .reduce((sum, item) => sum + item.amount, 0);
-  }, [transactions]);
+  }, [periodTransactions]);
 
   // Calculate total expenses
   const totalExpense = useMemo(() => {
-    return transactions
+    return periodTransactions
       .filter((item) => item.type === "expense")
       .reduce((sum, item) => sum + item.amount, 0);
-  }, [transactions]);
+  }, [periodTransactions]);
 
   // Calculate savings
   const totalBalance = totalIncome - totalExpense;
 
-  // Format currency
-  const formatCurrency = (value) =>
-    `₹${Number(value).toLocaleString("en-IN", {
-      maximumFractionDigits: 2
-    })}`;
+  const formatCurrency = formatMoney;
 
   // Calculate spending by category
   const categoryData = useMemo(() => {
-    const expenses = transactions.filter(
+    const expenses = periodTransactions.filter(
       (item) => item.type === "expense"
     );
 
@@ -111,13 +131,13 @@ function Analytics() {
       name,
       value
     }));
-  }, [transactions]);
+  }, [periodTransactions]);
 
   // Calculate monthly income and expenses
   const monthlyData = useMemo(() => {
     const months = {};
 
-    transactions.forEach((item) => {
+    periodTransactions.forEach((item) => {
       const date = new Date(item.date + "T00:00:00");
 
       if (Number.isNaN(date.getTime())) return;
@@ -156,7 +176,17 @@ function Analytics() {
         income: item.income,
         expense: item.expense
       }));
-  }, [transactions]);
+  }, [periodTransactions]);
+
+  const savingsRate = totalIncome > 0
+    ? (totalBalance / totalIncome) * 100
+    : 0;
+
+  const biggestExpense = useMemo(() => {
+    return periodTransactions
+      .filter((item) => item.type === "expense")
+      .sort((a, b) => b.amount - a.amount)[0] || null;
+  }, [periodTransactions]);
 
   return (
     <div className="analytics-page">
@@ -169,6 +199,19 @@ function Analytics() {
             Understand your financial activity and spending habits.
           </p>
         </div>
+
+        <select
+          className="analytics-period"
+          value={period}
+          onChange={(event) => setPeriod(event.target.value)}
+          aria-label="Analytics period"
+        >
+          <option value="day">Today</option>
+          <option value="week">This week</option>
+          <option value="month">This month</option>
+          <option value="year">This year</option>
+          <option value="all">All time</option>
+        </select>
       </div>
 
       {loading && (
@@ -206,6 +249,24 @@ function Analytics() {
           <span>Net Savings</span>
           <h2>{formatCurrency(totalBalance)}</h2>
           <p>Income minus expenses</p>
+        </div>
+
+        <div className="analytics-card">
+          <span>Savings Rate</span>
+          <h2>{savingsRate.toFixed(1)}%</h2>
+          <p>Of income kept after expenses</p>
+        </div>
+
+        <div className="analytics-card">
+          <span>Largest Expense</span>
+          <h2 className="expense-text">
+            {biggestExpense ? formatCurrency(biggestExpense.amount) : "₹0"}
+          </h2>
+          <p>
+            {biggestExpense
+              ? `${biggestExpense.title} · ${biggestExpense.category}`
+              : "No expenses in this period"}
+          </p>
         </div>
 
       </div>

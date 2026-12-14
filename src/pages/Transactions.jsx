@@ -1,5 +1,5 @@
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import {
@@ -11,7 +11,8 @@ import {
   Trash2,
   X,
   Receipt,
-  SlidersHorizontal
+  SlidersHorizontal,
+  Download
 } from "lucide-react";
 
 import API from "../api/axios";
@@ -69,9 +70,17 @@ function Transactions() {
 
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(
+    () => searchParams.get("search") || ""
+  );
   const [typeFilter, setTypeFilter] = useState("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
+  const [dateFilter, setDateFilter] = useState("all");
+  const [todayTimestamp] = useState(() => {
+    const date = new Date();
+    date.setHours(0, 0, 0, 0);
+    return date.getTime();
+  });
 
   const [showModal, setShowModal] = useState(
     () => searchParams.get("add") === "true"
@@ -80,6 +89,40 @@ function Transactions() {
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(emptyForm);
   const [error, setError] = useState("");
+
+  const exportTransactions = () => {
+    if (filteredTransactions.length === 0) return;
+
+    const escapeCsv = (value) =>
+      `"${String(value ?? "").replaceAll('"', '""')}"`;
+
+    const rows = [
+      ["Title", "Type", "Category", "Date", "Amount", "Note"],
+      ...filteredTransactions.map((item) => [
+        item.title,
+        item.type,
+        item.category,
+        item.date,
+        item.amount,
+        item.note
+      ])
+    ];
+
+    const csv = rows
+      .map((row) => row.map(escapeCsv).join(","))
+      .join("\n");
+
+    const blob = new Blob([csv], {
+      type: "text/csv;charset=utf-8;"
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = `finora-transactions-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
 
   // Load transactions from MongoDB
   useEffect(() => {
@@ -117,8 +160,8 @@ function Transactions() {
   }, [searchParams, setSearchParams]);
 
   // Filter transactions
-  const filteredTransactions = useMemo(() => {
-    return transactions.filter((item) => {
+  const today = new Date(todayTimestamp);
+  const filteredTransactions = transactions.filter((item) => {
       const matchesSearch =
         item.title.toLowerCase().includes(search.toLowerCase()) ||
         item.category.toLowerCase().includes(search.toLowerCase());
@@ -130,9 +173,38 @@ function Transactions() {
         categoryFilter === "all" ||
         item.category === categoryFilter;
 
-      return matchesSearch && matchesType && matchesCategory;
-    });
-  }, [transactions, search, typeFilter, categoryFilter]);
+      let matchesDate = true;
+
+      if (dateFilter !== "all") {
+        const itemDate = new Date(`${item.date}T00:00:00`);
+
+        if (dateFilter === "day") {
+          matchesDate =
+            itemDate.getTime() === today.getTime();
+        } else if (dateFilter === "week") {
+          const weekStart = new Date(today);
+          const day = weekStart.getDay();
+          const mondayOffset = day === 0 ? -6 : 1 - day;
+          weekStart.setDate(weekStart.getDate() + mondayOffset);
+          matchesDate =
+            itemDate >= weekStart && itemDate <= today;
+        } else if (dateFilter === "month") {
+          matchesDate =
+            itemDate.getFullYear() === today.getFullYear() &&
+            itemDate.getMonth() === today.getMonth();
+        } else if (dateFilter === "year") {
+          matchesDate =
+            itemDate.getFullYear() === today.getFullYear();
+        }
+      }
+
+      return (
+        matchesSearch &&
+        matchesType &&
+        matchesCategory &&
+        matchesDate
+      );
+  });
 
   // Calculate income
   const totalIncome = transactions
@@ -246,6 +318,7 @@ function Transactions() {
         ]);
       }
 
+      window.dispatchEvent(new Event("finora:alerts-refresh"));
       closeModal();
     } catch (error) {
       setError(
@@ -273,6 +346,7 @@ function Transactions() {
       setTransactions((previousTransactions) =>
         previousTransactions.filter((item) => item.id !== id)
       );
+      window.dispatchEvent(new Event("finora:alerts-refresh"));
     } catch (error) {
       setApiError(
         error.response?.data?.message ||
@@ -290,13 +364,25 @@ function Transactions() {
           <p>Manage and track all your income and expenses.</p>
         </div>
 
-        <button
-          className="primary-button"
-          onClick={openAddModal}
-        >
-          <Plus size={18} />
-          Add transaction
-        </button>
+        <div className="transactions-heading-actions">
+          <button
+            type="button"
+            className="secondary-button"
+            onClick={exportTransactions}
+            disabled={filteredTransactions.length === 0}
+          >
+            <Download size={18} />
+            Export CSV
+          </button>
+
+          <button
+            className="primary-button"
+            onClick={openAddModal}
+          >
+            <Plus size={18} />
+            Add transaction
+          </button>
+        </div>
       </div>
 
       {apiError && (
@@ -393,6 +479,22 @@ function Transactions() {
                   {category}
                 </option>
               ))}
+            </select>
+          </div>
+
+          <div className="filter-control">
+            <select
+              value={dateFilter}
+              onChange={(event) =>
+                setDateFilter(event.target.value)
+              }
+              aria-label="Filter transactions by date"
+            >
+              <option value="all">All dates</option>
+              <option value="day">Today</option>
+              <option value="week">This week</option>
+              <option value="month">This month</option>
+              <option value="year">This year</option>
             </select>
           </div>
 

@@ -24,6 +24,25 @@
   min-width: 0;
 }
 
+.analytics-period {
+  min-width: 145px;
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid #E6E0D2;
+  border-radius: 9px;
+  outline: none;
+  background: #FFFFFF;
+  color: #526258;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.analytics-period:focus {
+  border-color: #0F3D2E;
+  box-shadow: 0 0 0 3px rgba(15, 61, 46, 0.08);
+}
+
 .analytics-heading h1 {
   font-family: 'Manrope', sans-serif;
   font-size: clamp(23px, 2.2vw, 30px);
@@ -43,7 +62,7 @@
 
 .analytics-summary {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 18px;
   width: 100%;
   min-width: 0;
@@ -195,6 +214,7 @@
 
 @media (max-width: 1200px) {
   .analytics-summary {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 12px;
   }
 
@@ -225,6 +245,15 @@
   .analytics-page {
     padding-top: 5px;
     gap: 16px;
+  }
+
+  .analytics-heading {
+    align-items: flex-start;
+  }
+
+  .analytics-period {
+    min-width: 125px;
+    height: 38px;
   }
 
   .analytics-heading h1 {

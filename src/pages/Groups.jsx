@@ -1,0 +1,533 @@
+import { useMemo, useState } from "react";
+import {
+  ArrowDownLeft,
+  Check,
+  Copy,
+  Plus,
+  Receipt,
+  Users,
+  X
+} from "lucide-react";
+import {
+  formatDate,
+  formatMoney,
+  readFinanceCollection,
+  writeFinanceCollection
+} from "../utils/financeStorage";
+import "./ProductPages.css";
+
+const expenseCategories = ["Travel", "Food", "Stay", "Transport", "Activities", "Other"];
+
+function getUserName() {
+  try {
+    return JSON.parse(localStorage.getItem("finora_user") || "{}").name || "You";
+  } catch (error) {
+    console.error("Unable to load group owner name:", error);
+    return "You";
+  }
+}
+
+function getInitialGroups() {
+  try {
+    return { groups: readFinanceCollection("groups"), error: "" };
+  } catch (error) {
+    return { groups: [], error: error.message };
+  }
+}
+
+function cents(value) {
+  return Math.round(Number(value) * 100);
+}
+
+function splitShares(amount, members, splitType, rawShares) {
+  const totalCents = cents(amount);
+  if (splitType === "equal") {
+    const each = Math.floor(totalCents / members.length);
+    const remainder = totalCents - each * members.length;
+    return Object.fromEntries(members.map((member, index) => [
+      member.id,
+      (each + (index < remainder ? 1 : 0)) / 100
+    ]));
+  }
+
+  const values = members.map((member) => Number(rawShares[member.id]) || 0);
+  const total = values.reduce((sum, value) => sum + value, 0);
+  const expected = splitType === "percentage" ? 100 : Number(amount);
+  if (Math.abs(total - expected) > (splitType === "percentage" ? 0.01 : 0.005)) {
+    throw new Error(
+      splitType === "percentage"
+        ? "Member percentages must add up to 100%."
+        : "Custom shares must add up to the expense total."
+    );
+  }
+
+  const shares = {};
+  let assignedCents = 0;
+  members.forEach((member, index) => {
+    const shareCents = index === members.length - 1
+      ? totalCents - assignedCents
+      : Math.round(
+          splitType === "percentage"
+            ? totalCents * (values[index] / 100)
+            : cents(values[index])
+        );
+    shares[member.id] = shareCents / 100;
+    assignedCents += shareCents;
+  });
+  return shares;
+}
+
+function getOutstandingDebts(group) {
+  const balances = Object.fromEntries(
+    group.members.map((member) => [member.id, 0])
+  );
+
+  (group.expenses || []).forEach((expense) => {
+    balances[expense.paidBy] =
+      (balances[expense.paidBy] || 0) + Number(expense.amount);
+    Object.entries(expense.shares || {}).forEach(([memberId, share]) => {
+      balances[memberId] = (balances[memberId] || 0) - Number(share);
+    });
+  });
+
+  (group.settlements || []).forEach((settlement) => {
+    balances[settlement.fromId] =
+      (balances[settlement.fromId] || 0) + Number(settlement.amount);
+    balances[settlement.toId] =
+      (balances[settlement.toId] || 0) - Number(settlement.amount);
+  });
+
+  const creditors = Object.entries(balances)
+    .filter(([, amount]) => amount > 0.01)
+    .map(([id, amount]) => ({ id, amount }));
+  const debtors = Object.entries(balances)
+    .filter(([, amount]) => amount < -0.01)
+    .map(([id, amount]) => ({ id, amount: -amount }));
+  const debts = [];
+
+  while (creditors.length && debtors.length) {
+    const creditor = creditors[0];
+    const debtor = debtors[0];
+    const amount = Math.min(creditor.amount, debtor.amount);
+    debts.push({ fromId: debtor.id, toId: creditor.id, amount });
+    creditor.amount -= amount;
+    debtor.amount -= amount;
+    if (creditor.amount < 0.01) creditors.shift();
+    if (debtor.amount < 0.01) debtors.shift();
+  }
+
+  return debts;
+}
+
+function GroupForm({ group, onClose, onSave }) {
+  const [name, setName] = useState(group?.name || "");
+  const [target, setTarget] = useState(group ? String(group.target) : "");
+  const [startDate, setStartDate] = useState(group?.startDate || "");
+  const [endDate, setEndDate] = useState(group?.endDate || "");
+  const [membersText, setMembersText] = useState(
+    group?.members.filter((member) => member.role !== "owner").map((member) => member.name).join(", ") || ""
+  );
+  const [error, setError] = useState("");
+
+  const submit = (event) => {
+    event.preventDefault();
+    const targetAmount = Number(target);
+    if (!name.trim()) {
+      setError("Enter a plan or trip name.");
+      return;
+    }
+    if (!Number.isFinite(targetAmount) || targetAmount <= 0) {
+      setError("Enter a target greater than zero.");
+      return;
+    }
+    if (startDate && endDate && endDate < startDate) {
+      setError("End date must be after the start date.");
+      return;
+    }
+
+    const existingOwner = group?.members.find((member) => member.role === "owner");
+    const owner = existingOwner || {
+      id: crypto.randomUUID(),
+      name: getUserName(),
+      role: "owner",
+      contributed: 0
+    };
+    const extraMembers = [...new Set(membersText.split(",").map((item) => item.trim()).filter(Boolean))]
+      .filter((memberName) => memberName.toLowerCase() !== owner.name.toLowerCase())
+      .map((memberName) => {
+        const existing = group?.members.find((member) => member.name === memberName);
+        return existing || {
+          id: crypto.randomUUID(),
+          name: memberName,
+          role: "member",
+          contributed: 0
+        };
+      });
+    const recordedMemberIds = new Set([
+      ...(group?.contributions || []).map((item) => item.memberId),
+      ...(group?.expenses || []).flatMap((item) => [
+        item.paidBy,
+        ...Object.keys(item.shares || {})
+      ]),
+      ...(group?.settlements || []).flatMap((item) => [item.fromId, item.toId])
+    ]);
+    const retainedMembers = (group?.members || []).filter((member) =>
+      member.role !== "owner" &&
+      recordedMemberIds.has(member.id) &&
+      !extraMembers.some((extraMember) => extraMember.id === member.id)
+    );
+
+    onSave({
+      ...(group || {}),
+      id: group?.id || crypto.randomUUID(),
+      name: name.trim(),
+      target: targetAmount,
+      startDate,
+      endDate,
+      inviteCode: group?.inviteCode || Math.random().toString(36).slice(2, 8).toUpperCase(),
+      ownerId: owner.id,
+      members: [owner, ...extraMembers, ...retainedMembers],
+      contributions: group?.contributions || [],
+      expenses: group?.expenses || [],
+      settlements: group?.settlements || [],
+      closed: group?.closed || false
+    });
+  };
+
+  return (
+    <div className="product-modal-overlay" onMouseDown={onClose}>
+      <section className="product-modal" role="dialog" aria-modal="true" aria-labelledby="group-form-heading" onMouseDown={(event) => event.stopPropagation()}>
+        <div className="product-modal-heading">
+          <div><span className="product-eyebrow">SHARED PLAN</span><h2 id="group-form-heading">{group ? "Edit plan" : "Create a group plan"}</h2><p>Plans are stored in this browser. Members with recorded activity are kept when editing.</p></div>
+          <button type="button" className="icon-button" onClick={onClose} aria-label="Close"><X size={19} /></button>
+        </div>
+        <form className="product-form" onSubmit={submit}>
+          <label htmlFor="group-name">Plan name</label>
+          <input id="group-name" autoFocus placeholder="e.g. Goa weekend" value={name} onChange={(event) => setName(event.target.value)} />
+          <label htmlFor="group-target">Shared target</label>
+          <input id="group-target" type="number" min="0.01" step="0.01" inputMode="decimal" placeholder="0.00" value={target} onChange={(event) => setTarget(event.target.value)} />
+          <div className="product-form-grid">
+            <div><label htmlFor="group-start">Start date</label><input id="group-start" type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} /></div>
+            <div><label htmlFor="group-end">End date</label><input id="group-end" type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} /></div>
+          </div>
+          <label htmlFor="group-members">Add member names (comma separated)</label>
+          <input id="group-members" placeholder="e.g. Asha, Dev" value={membersText} onChange={(event) => setMembersText(event.target.value)} />
+          {error && <p className="product-form-error" role="alert">{error}</p>}
+          <div className="product-modal-actions"><button type="button" className="button-secondary" onClick={onClose}>Cancel</button><button type="submit" className="button-primary">{group ? "Save changes" : "Create group"}</button></div>
+        </form>
+      </section>
+    </div>
+  );
+}
+
+function GroupActionForm({ group, type, onClose, onSave }) {
+  const [amount, setAmount] = useState("");
+  const [title, setTitle] = useState("");
+  const [category, setCategory] = useState("");
+  const [memberId, setMemberId] = useState(group.members[0]?.id || "");
+  const [paidBy, setPaidBy] = useState(group.members[0]?.id || "");
+  const [splitType, setSplitType] = useState("equal");
+  const [rawShares, setRawShares] = useState({});
+  const [error, setError] = useState("");
+
+  const submit = (event) => {
+    event.preventDefault();
+    const value = Number(amount);
+    if (!Number.isFinite(value) || value <= 0) {
+      setError("Enter an amount greater than zero.");
+      return;
+    }
+    if (type === "contribution") {
+      onSave({
+        kind: "contribution",
+        record: { id: crypto.randomUUID(), memberId, amount: value, date: new Date().toISOString().slice(0, 10) }
+      });
+      return;
+    }
+    if (!title.trim() || !category) {
+      setError("Enter an expense name and choose a category.");
+      return;
+    }
+    try {
+      const shares = splitShares(value, group.members, splitType, rawShares);
+      onSave({
+        kind: "expense",
+        record: {
+          id: crypto.randomUUID(),
+          title: title.trim(),
+          category,
+          amount: value,
+          paidBy,
+          splitType,
+          shares,
+          date: new Date().toISOString().slice(0, 10)
+        }
+      });
+    } catch (splitError) {
+      setError(splitError.message);
+    }
+  };
+
+  const expectedShare = splitType === "percentage"
+    ? Number(amount || 0) / group.members.length
+    : Number(amount || 0) / group.members.length;
+
+  return (
+    <div className="product-modal-overlay" onMouseDown={onClose}>
+      <section className="product-modal" role="dialog" aria-modal="true" aria-labelledby="group-action-heading" onMouseDown={(event) => event.stopPropagation()}>
+        <div className="product-modal-heading">
+          <div><span className="product-eyebrow">{group.name}</span><h2 id="group-action-heading">{type === "contribution" ? "Add contribution" : "Add shared expense"}</h2><p>Group contributions and expenses are tracked separately.</p></div>
+          <button type="button" className="icon-button" onClick={onClose} aria-label="Close"><X size={19} /></button>
+        </div>
+        <form className="product-form" onSubmit={submit}>
+          {type === "expense" && <>
+            <label htmlFor="group-expense-name">Expense name</label>
+            <input id="group-expense-name" placeholder="e.g. Dinner" value={title} onChange={(event) => setTitle(event.target.value)} />
+            <label htmlFor="group-expense-category">Category</label>
+            <select id="group-expense-category" value={category} onChange={(event) => setCategory(event.target.value)}>
+              <option value="">Select category</option>
+              {expenseCategories.map((item) => <option key={item}>{item}</option>)}
+            </select>
+          </>}
+          <label htmlFor="group-amount">Amount</label>
+          <input id="group-amount" type="number" min="0.01" step="0.01" inputMode="decimal" placeholder="0.00" value={amount} onChange={(event) => setAmount(event.target.value)} />
+          {type === "contribution" ? (
+            <><label htmlFor="contributor">Contributed by</label><select id="contributor" value={memberId} onChange={(event) => setMemberId(event.target.value)}>{group.members.map((member) => <option key={member.id} value={member.id}>{member.name}</option>)}</select></>
+          ) : (
+            <>
+              <label htmlFor="expense-payer">Paid by</label>
+              <select id="expense-payer" value={paidBy} onChange={(event) => setPaidBy(event.target.value)}>{group.members.map((member) => <option key={member.id} value={member.id}>{member.name}</option>)}</select>
+              <label htmlFor="split-type">Split method</label>
+              <select id="split-type" value={splitType} onChange={(event) => setSplitType(event.target.value)}>
+                <option value="equal">Split equally</option>
+                <option value="custom">Custom amounts</option>
+                <option value="percentage">Percentages</option>
+              </select>
+              {splitType !== "equal" && <div className="split-editor">
+                {group.members.map((member) => <div className="split-member-field" key={member.id}>
+                  <label htmlFor={`split-${member.id}`}>{member.name} {splitType === "percentage" ? "(%)" : "(₹)"}</label>
+                  <input id={`split-${member.id}`} type="number" min="0" step={splitType === "percentage" ? "0.01" : "0.01"} inputMode="decimal" placeholder={splitType === "percentage" ? (100 / group.members.length).toFixed(2) : expectedShare.toFixed(2)} value={rawShares[member.id] || ""} onChange={(event) => setRawShares({ ...rawShares, [member.id]: event.target.value })} />
+                </div>)}
+              </div>}
+              <p className="product-form-hint">Before saving, the split must add up to {splitType === "percentage" ? "100%" : formatMoney(amount || 0)}.</p>
+            </>
+          )}
+          {error && <p className="product-form-error" role="alert">{error}</p>}
+          <div className="product-modal-actions"><button type="button" className="button-secondary" onClick={onClose}>Cancel</button><button type="submit" className="button-primary">Save {type === "contribution" ? "contribution" : "expense"}</button></div>
+        </form>
+      </section>
+    </div>
+  );
+}
+
+function Groups() {
+  const [groupState, setGroupState] = useState(getInitialGroups);
+  const [modalGroup, setModalGroup] = useState(null);
+  const [showGroupForm, setShowGroupForm] = useState(false);
+  const [action, setAction] = useState(null);
+  const [error, setError] = useState(groupState.error);
+  const [copiedCode, setCopiedCode] = useState("");
+  const groups = groupState.groups;
+
+  const saveGroups = (updatedGroups) => {
+    try {
+      writeFinanceCollection("groups", updatedGroups);
+      setGroupState({ groups: updatedGroups, error: "" });
+      setError("");
+    } catch (writeError) {
+      setError(writeError.message);
+      throw writeError;
+    }
+  };
+
+  const saveGroup = (group) => {
+    const updatedGroups = modalGroup
+      ? groups.map((item) => item.id === modalGroup.id ? group : item)
+      : [...groups, group];
+    try {
+      saveGroups(updatedGroups);
+      setShowGroupForm(false);
+      setModalGroup(null);
+    } catch (writeError) {
+      setError(writeError.message);
+    }
+  };
+
+  const saveAction = (group, actionData) => {
+    const updatedGroup = actionData.kind === "contribution"
+      ? { ...group, contributions: [...(group.contributions || []), actionData.record] }
+      : { ...group, expenses: [...(group.expenses || []), actionData.record] };
+    saveGroups(groups.map((item) => item.id === group.id ? updatedGroup : item));
+    setAction(null);
+  };
+
+  const settleDebt = (group, debt) => {
+    const from = group.members.find((member) => member.id === debt.fromId);
+    const to = group.members.find((member) => member.id === debt.toId);
+    if (!window.confirm(`Record ${from?.name} settling ${formatMoney(debt.amount)} with ${to?.name}? No money is transferred by Finora.`)) return;
+    const settlement = {
+      id: crypto.randomUUID(),
+      fromId: debt.fromId,
+      toId: debt.toId,
+      amount: debt.amount,
+      date: new Date().toISOString().slice(0, 10),
+      settled: true
+    };
+    saveGroups(groups.map((item) =>
+      item.id === group.id
+        ? { ...item, settlements: [...(item.settlements || []), settlement] }
+        : item
+    ));
+  };
+
+  const copyInvite = async (group) => {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/groups?invite=${group.inviteCode}`);
+      setCopiedCode(group.id);
+      window.setTimeout(() => setCopiedCode(""), 1800);
+    } catch (copyError) {
+      console.error("Unable to copy invite link:", copyError);
+      setError("Could not copy the invite link. Copy this code instead: " + group.inviteCode);
+    }
+  };
+
+  const activeGroups = useMemo(() => groups.filter((group) => !group.closed), [groups]);
+
+  return (
+    <div className="product-page">
+      <header className="product-page-heading">
+        <div><span className="product-eyebrow">PLAN TOGETHER</span><h1>Groups</h1><p>Share a trip target, track contributions, and keep expense splits clear.</p></div>
+        <button type="button" className="button-primary" onClick={() => {
+          setModalGroup(null);
+          setShowGroupForm(true);
+        }}><Plus size={17} /> New group</button>
+      </header>
+
+      <div className="product-notice"><Users size={17} /><span>Group contributions are savings toward a shared plan. Shared expenses create member balances; recording a settlement does not transfer money. Invite links can be copied, but cross-account collaboration is not connected yet.</span></div>
+      {error && <div className="product-error" role="alert">{error}</div>}
+
+      {groups.length === 0 ? (
+        <section className="product-panel product-empty group-empty">
+          <Users size={35} />
+          <h2>Make a plan together</h2>
+          <p>Start a trip fund, add members, and split shared expenses. Example: a weekend away with a shared target of ₹45,000.</p>
+          <button type="button" className="button-primary" onClick={() => setShowGroupForm(true)}><Plus size={16} /> Create a group</button>
+        </section>
+      ) : (
+        <div className="group-list">
+          {activeGroups.length === 0 && <div className="product-empty"><p>All your groups are closed.</p></div>}
+          {activeGroups.map((group) => {
+            const totalContributed = (group.contributions || []).reduce((total, item) => total + Number(item.amount), 0);
+            const totalExpenses = (group.expenses || []).reduce((total, item) => total + Number(item.amount), 0);
+            const remainingTarget = Math.max(Number(group.target) - totalContributed, 0);
+            const contributionProgress = group.target > 0 ? Math.min((totalContributed / group.target) * 100, 100) : 0;
+            const debts = getOutstandingDebts(group);
+            const member = (id) => group.members.find((item) => item.id === id)?.name || "Member";
+
+            return (
+              <article className="group-card" key={group.id}>
+                <div className="group-card-header">
+                  <div className="group-title-icon"><Users size={21} /></div>
+                  <div className="group-title">
+                    <h2>{group.name}</h2>
+                    <p>{group.startDate ? formatDate(group.startDate) : "Dates not set"}{group.endDate ? ` – ${formatDate(group.endDate)}` : ""}</p>
+                  </div>
+                  <div className="product-row-actions">
+                    <button type="button" className="icon-button" aria-label={`Edit ${group.name}`} onClick={() => {
+                      setModalGroup(group);
+                      setShowGroupForm(true);
+                    }}>Edit</button>
+                    <button type="button" className="icon-button" title="Close group" onClick={() => {
+                      if (window.confirm(`Close ${group.name}? You can still view its activity.`)) {
+                        saveGroups(groups.map((item) => item.id === group.id ? { ...item, closed: true } : item));
+                      }
+                    }}>Close</button>
+                  </div>
+                </div>
+
+                <div className="group-metrics">
+                  <div><span>Shared target</span><strong>{formatMoney(group.target)}</strong></div>
+                  <div><span>Contributed</span><strong>{formatMoney(totalContributed)}</strong></div>
+                  <div><span>Still needed</span><strong>{formatMoney(remainingTarget)}</strong></div>
+                </div>
+                <div className="goal-progress-track" role="progressbar" aria-label={`${group.name} target progress`} aria-valuenow={Math.round(contributionProgress)} aria-valuemin="0" aria-valuemax="100">
+                  <span style={{ width: `${contributionProgress}%` }} />
+                </div>
+
+                <div className="group-members-heading">
+                  <h3>Members <span>{group.members.length}</span></h3>
+                  <button type="button" className="invite-button" onClick={() => copyInvite(group)}>
+                    {copiedCode === group.id ? <Check size={15} /> : <Copy size={15} />}
+                    {copiedCode === group.id ? "Copied" : `Invite · ${group.inviteCode}`}
+                  </button>
+                </div>
+                <div className="group-members">
+                  {group.members.map((person) => {
+                    const contribution = (group.contributions || [])
+                      .filter((item) => item.memberId === person.id)
+                      .reduce((total, item) => total + Number(item.amount), 0);
+                    return <div className="group-member" key={person.id}>
+                      <span className="group-avatar">{person.name.slice(0, 1).toUpperCase()}</span>
+                      <span><strong>{person.name}</strong><small>{person.role === "owner" ? "Organizer" : "Member"}</small></span>
+                      <b>{formatMoney(contribution)}</b>
+                    </div>;
+                  })}
+                </div>
+
+                <div className="group-actions">
+                  <button type="button" className="button-secondary" onClick={() => setAction({ group, type: "contribution" })}><Plus size={15} /> Add contribution</button>
+                  <button type="button" className="button-secondary" onClick={() => setAction({ group, type: "expense" })}><Receipt size={15} /> Add expense</button>
+                </div>
+
+                <div className="group-detail-grid">
+                  <section className="group-detail-section">
+                    <div className="group-section-heading"><h3>Shared expenses</h3><span>{formatMoney(totalExpenses)}</span></div>
+                    {(group.expenses || []).length === 0 ? <p className="group-muted">No shared purchases recorded yet.</p> : (group.expenses || []).map((expense) => (
+                      <div className="group-expense-row" key={expense.id}>
+                        <span className="group-expense-icon"><Receipt size={15} /></span>
+                        <span><strong>{expense.title}</strong><small>{expense.category} · Paid by {member(expense.paidBy)} · {formatDate(expense.date)}</small></span>
+                        <b>{formatMoney(expense.amount)}</b>
+                      </div>
+                    ))}
+                  </section>
+
+                  <section className="group-detail-section">
+                    <div className="group-section-heading"><h3>Balances</h3><span>{debts.length ? `${debts.length} unsettled` : "Settled"}</span></div>
+                    {debts.length === 0 ? <p className="group-muted">No one owes a balance right now.</p> : debts.map((debt, index) => (
+                      <div className="group-debt-row" key={`${debt.fromId}-${debt.toId}-${index}`}>
+                        <span><strong>{member(debt.fromId)}</strong><small>owes</small><strong>{member(debt.toId)}</strong></span>
+                        <b>{formatMoney(debt.amount)}</b>
+                        <button type="button" className="settle-button" onClick={() => settleDebt(group, debt)}>Settle</button>
+                      </div>
+                    ))}
+                  </section>
+                </div>
+
+                {(group.contributions || []).length > 0 && (
+                  <details className="group-history">
+                    <summary>Contribution history <span>{group.contributions.length}</span></summary>
+                    {group.contributions.map((contribution) => (
+                      <div className="group-expense-row" key={contribution.id}>
+                        <ArrowDownLeft size={16} />
+                        <span><strong>{member(contribution.memberId)}</strong><small>{formatDate(contribution.date)}</small></span>
+                        <b>{formatMoney(contribution.amount)}</b>
+                      </div>
+                    ))}
+                  </details>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      )}
+
+      {showGroupForm && <GroupForm group={modalGroup} onClose={() => {
+        setShowGroupForm(false);
+        setModalGroup(null);
+      }} onSave={saveGroup} />}
+      {action && <GroupActionForm group={action.group} type={action.type} onClose={() => setAction(null)} onSave={(actionData) => saveAction(action.group, actionData)} />}
+    </div>
+  );
+}
+
+export default Groups;

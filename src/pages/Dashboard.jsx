@@ -5,6 +5,8 @@ import {
   TrendingUp,
   TrendingDown,
   PiggyBank,
+  CalendarDays,
+  Users,
   ArrowUpRight,
   ArrowDownRight
 } from "lucide-react";
@@ -26,6 +28,12 @@ import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 
 import API from "../api/axios";
+import {
+  formatDate,
+  formatMoney,
+  readFinanceCollection
+} from "../utils/financeStorage";
+import { getBillOccurrence, loadBillPlans } from "../utils/billPlans";
 import "./Dashboard.css";
 
 const COLORS = [
@@ -51,10 +59,36 @@ function normalizeTransaction(item) {
   };
 }
 
+function getLocalDashboardData() {
+  try {
+    return {
+      bills: loadBillPlans(),
+      goals: readFinanceCollection("goals"),
+      groups: readFinanceCollection("groups"),
+      error: ""
+    };
+  } catch (error) {
+    console.error("Unable to load overview planning data:", error);
+    return { bills: [], goals: [], groups: [], error: error.message };
+  }
+}
+
+function getGoalSaved(goal) {
+  return (goal.entries || []).reduce(
+    (total, entry) =>
+      total + (entry.type === "withdrawal" ? -Number(entry.amount) : Number(entry.amount)),
+    0
+  );
+}
+
 function Dashboard() {
   const [transactions, setTransactions] = useState([]);
+  const [budgets, setBudgets] = useState([]);
   const [loading, setLoading] = useState(true);
   const [apiError, setApiError] = useState("");
+  const [period, setPeriod] = useState("month");
+  const [selectedMonth, setSelectedMonth] = useState(() => new Date().toISOString().slice(0, 7));
+  const [localData] = useState(getLocalDashboardData);
 
   // Fetch transactions from MongoDB
   useEffect(() => {
@@ -80,33 +114,80 @@ function Dashboard() {
     fetchTransactions();
   }, []);
 
+  useEffect(() => {
+    let active = true;
+    API.get("/budgets")
+      .then((response) => {
+        if (!active) return;
+        setBudgets((response.data.budgets || []).map((item) => ({
+          id: item._id,
+          category: item.category,
+          limit: Number(item.limit)
+        })));
+      })
+      .catch((error) => {
+        if (active) {
+          setApiError(error.response?.data?.message || "Unable to load budget summary.");
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const periodTransactions = useMemo(() => {
+    if (period === "all") return transactions;
+    if (period === "month") {
+      return transactions.filter((item) => item.date.startsWith(selectedMonth));
+    }
+
+    const cutoff = new Date();
+    cutoff.setHours(0, 0, 0, 0);
+
+    if (period === "day") {
+      cutoff.setDate(cutoff.getDate());
+    } else if (period === "week") {
+      cutoff.setDate(cutoff.getDate() - 6);
+    } else if (period === "month") {
+      cutoff.setMonth(cutoff.getMonth(), 1);
+    } else if (period === "year") {
+      cutoff.setMonth(0, 1);
+    }
+
+    return transactions.filter((item) => {
+      const date = new Date(`${item.date}T00:00:00`);
+      return !Number.isNaN(date.getTime()) && date >= cutoff;
+    });
+  }, [period, selectedMonth, transactions]);
+
   // Calculate income
   const totalIncome = useMemo(() => {
-    return transactions
+    return periodTransactions
       .filter((item) => item.type === "income")
       .reduce((sum, item) => sum + item.amount, 0);
-  }, [transactions]);
+  }, [periodTransactions]);
 
   // Calculate expenses
   const totalExpense = useMemo(() => {
-    return transactions
+    return periodTransactions
       .filter((item) => item.type === "expense")
       .reduce((sum, item) => sum + item.amount, 0);
-  }, [transactions]);
+  }, [periodTransactions]);
 
   // Calculate balance
   const totalBalance = totalIncome - totalExpense;
+  const savingsRate = totalIncome > 0
+    ? (totalBalance / totalIncome) * 100
+    : 0;
 
-  const formatCurrency = (amount) =>
-    `₹${Number(amount).toLocaleString("en-IN", {
-      maximumFractionDigits: 2
-    })}`;
+  const formatCurrency = formatMoney;
 
   // Monthly income and expenses
   const monthlyData = useMemo(() => {
     const months = {};
 
-    transactions.forEach((item) => {
+    periodTransactions.forEach((item) => {
       const date = new Date(item.date + "T00:00:00");
 
       if (Number.isNaN(date.getTime())) return;
@@ -145,13 +226,13 @@ function Dashboard() {
         income: item.income,
         expense: item.expense
       }));
-  }, [transactions]);
+  }, [periodTransactions]);
 
   // Spending by category
   const categoryData = useMemo(() => {
     const categories = {};
 
-    transactions
+    periodTransactions
       .filter((item) => item.type === "expense")
       .forEach((item) => {
         categories[item.category] =
@@ -162,14 +243,46 @@ function Dashboard() {
       name,
       value
     }));
-  }, [transactions]);
+  }, [periodTransactions]);
 
   // Recent transactions
   const recentTransactions = useMemo(() => {
-    return [...transactions]
+    return [...periodTransactions]
       .sort((a, b) => b.date.localeCompare(a.date))
       .slice(0, 5);
-  }, [transactions]);
+  }, [periodTransactions]);
+
+  const monthTransactions = transactions.filter((item) =>
+    item.date.startsWith(selectedMonth)
+  );
+  const budgetRows = budgets.map((budget) => ({
+    ...budget,
+    spent: monthTransactions
+      .filter((item) =>
+        item.type === "expense" && item.category === budget.category
+      )
+      .reduce((sum, item) => sum + item.amount, 0)
+  }));
+  const budgetTotal = budgetRows.reduce((sum, budget) => sum + budget.limit, 0);
+  const budgetSpent = budgetRows.reduce((sum, budget) => sum + budget.spent, 0);
+  const upcomingBills = localData.bills
+    .filter((bill) => !bill.cancelled && !bill.paused)
+    .map((bill) => ({ ...bill, occurrence: getBillOccurrence(bill) }))
+    .filter(({ occurrence }) => occurrence.dayDifference <= 7)
+    .sort((first, second) => first.occurrence.dueDate - second.occurrence.dueDate)
+    .slice(0, 3);
+  const goalRows = localData.goals.slice(0, 3).map((goal) => ({
+    ...goal,
+    saved: getGoalSaved(goal)
+  }));
+  const groupTotal = localData.groups.reduce(
+    (total, group) => total + (group.contributions || []).reduce(
+      (sum, entry) => sum + Number(entry.amount),
+      0
+    ),
+    0
+  );
+  const upcomingBillAmount = upcomingBills.reduce((sum, bill) => sum + Number(bill.amount), 0);
 
   const cards = [
     {
@@ -194,11 +307,11 @@ function Dashboard() {
       description: "All recorded expenses"
     },
     {
-      title: "Net Savings",
-      amount: totalBalance,
+      title: "Savings Rate",
+      amount: `${savingsRate.toFixed(1)}%`,
       icon: PiggyBank,
       color: "orange",
-      description: "Your remaining money"
+      description: "Income kept after expenses"
     }
   ];
 
@@ -208,8 +321,34 @@ function Dashboard() {
       {/* HEADING */}
       <div className="dashboard-heading">
         <div>
-          <h1>Dashboard</h1>
-          <p>Welcome back! Here's your financial overview.</p>
+          <h1>Overview</h1>
+          <p>Your recorded activity, commitments, and goals in one place.</p>
+        </div>
+
+        <div className="dashboard-period-controls">
+          {period === "month" && (
+            <label className="dashboard-month-picker">
+              <span>Month</span>
+              <input
+                type="month"
+                value={selectedMonth}
+                onChange={(event) => setSelectedMonth(event.target.value)}
+                aria-label="Choose overview month"
+              />
+            </label>
+          )}
+          <select
+            className="dashboard-period"
+            value={period}
+            onChange={(event) => setPeriod(event.target.value)}
+            aria-label="Dashboard period"
+          >
+            <option value="day">Today</option>
+            <option value="week">This week</option>
+            <option value="month">Monthly</option>
+            <option value="year">This year</option>
+            <option value="all">All time</option>
+          </select>
         </div>
       </div>
 
@@ -244,13 +383,84 @@ function Dashboard() {
 
               <p>{card.title}</p>
 
-              <h2>{formatCurrency(card.amount)}</h2>
+              <h2>
+                {card.title === "Savings Rate"
+                  ? card.amount
+                  : formatCurrency(card.amount)}
+              </h2>
 
               <span>{card.description}</span>
             </motion.div>
           );
         })}
       </div>
+
+      <section className="overview-planning-grid" aria-label="Plans and reminders">
+        <article className="overview-planning-card">
+          <div className="overview-planning-heading">
+            <div><span className="overview-planning-icon budget"><Wallet size={17} /></span><h2>Budgets</h2></div>
+            <Link to="/budgets">View</Link>
+          </div>
+          {budgets.length ? (
+            <>
+              <div className="overview-budget-total"><strong>{formatCurrency(budgetSpent)}</strong><span>of {formatCurrency(budgetTotal)} spent</span></div>
+              <div className="overview-progress"><span style={{ width: `${budgetTotal ? Math.min((budgetSpent / budgetTotal) * 100, 100) : 0}%` }} /></div>
+              <div className="overview-small-list">
+                {budgetRows.slice(0, 3).map((budget) => (
+                  <div key={budget.id}><span>{budget.category}</span><strong>{formatCurrency(budget.spent)} / {formatCurrency(budget.limit)}</strong></div>
+                ))}
+              </div>
+            </>
+          ) : <p className="overview-empty-copy">No budgets yet. Create a spending limit to plan your month.</p>}
+        </article>
+
+        <article className="overview-planning-card">
+          <div className="overview-planning-heading">
+            <div><span className="overview-planning-icon bill"><CalendarDays size={17} /></span><h2>Upcoming bills</h2></div>
+            <Link to="/bills">View</Link>
+          </div>
+          <p className="overview-summary-amount">{formatCurrency(upcomingBillAmount)} <small>expected · not recorded spending</small></p>
+          {upcomingBills.length ? (
+            <div className="overview-small-list">
+              {upcomingBills.map((bill) => (
+                <div key={bill.id}><span>{bill.title} <small>{bill.occurrence.dayDifference < 0 ? `${Math.abs(bill.occurrence.dayDifference)}d overdue` : bill.occurrence.dayDifference === 0 ? "Due today" : `In ${bill.occurrence.dayDifference}d`}</small></span><strong>{formatDate(bill.occurrence.dueKey)}</strong></div>
+              ))}
+            </div>
+          ) : <p className="overview-empty-copy">No upcoming bills. Add a reminder for rent or another recurring payment.</p>}
+        </article>
+
+        <article className="overview-planning-card">
+          <div className="overview-planning-heading">
+            <div><span className="overview-planning-icon goal"><PiggyBank size={17} /></span><h2>Goals</h2></div>
+            <Link to="/goals">View</Link>
+          </div>
+          {goalRows.length ? (
+            <div className="overview-small-list overview-goal-list">
+              {goalRows.map((goal) => {
+                const progress = goal.target ? Math.min(goal.saved / Number(goal.target) * 100, 100) : 0;
+                return <div key={goal.id} className="overview-goal-row"><span>{goal.name}<small>{formatCurrency(goal.saved)} of {formatCurrency(goal.target)}</small><i><b style={{ width: `${progress}%` }} /></i></span><strong>{Math.round(progress)}%</strong></div>;
+              })}
+            </div>
+          ) : <p className="overview-empty-copy">No savings goals yet. Create a goal to keep progress visible.</p>}
+        </article>
+
+        <article className="overview-planning-card">
+          <div className="overview-planning-heading">
+            <div><span className="overview-planning-icon group"><Users size={17} /></span><h2>Group plans</h2></div>
+            <Link to="/groups">View</Link>
+          </div>
+          <p className="overview-summary-amount">{formatCurrency(groupTotal)} <small>contributed across {localData.groups.length} groups</small></p>
+          {localData.groups.length ? (
+            <div className="overview-small-list">
+              {localData.groups.slice(0, 2).map((group) => {
+                const contributed = (group.contributions || []).reduce((sum, entry) => sum + Number(entry.amount), 0);
+                return <div key={group.id}><span>{group.name}</span><strong>{formatCurrency(contributed)} / {formatCurrency(group.target)}</strong></div>;
+              })}
+            </div>
+          ) : <p className="overview-empty-copy">No group plans yet. Start a trip fund and track shared costs.</p>}
+        </article>
+      </section>
+      {localData.error && <p className="overview-data-warning" role="status">{localData.error}</p>}
 
       {/* CHARTS */}
       <div className="dashboard-chart-grid">

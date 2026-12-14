@@ -66,6 +66,22 @@
   color: #1B1F1D;
 }
 
+.product-mode-switch select {
+  min-height: 34px;
+  padding: 6px 25px 6px 9px;
+  border: 1px solid #DDE3D8;
+  border-radius: 8px;
+  color: #0F3D2E;
+  background: #F7F9F6;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.product-mode-switch select:focus-visible {
+  outline: 3px solid rgba(15, 61, 46, 0.18);
+  outline-offset: 2px;
+}
+
 /* ACTIONS */
 
 .navbar-actions {
@@ -279,6 +295,10 @@
   background: #F3F6F1;
 }
 
+.notification-item.urgent.unread {
+  background: #FFF4F0;
+}
+
 .notification-item-icon {
   width: 35px;
   height: 35px;
@@ -289,6 +309,16 @@
   color: #0F3D2E;
   background: #E8EEE8;
   border-radius: 10px;
+}
+
+.notification-item-icon.budget {
+  color: #A63C2D;
+  background: #F8ECE8;
+}
+
+.notification-item-icon.bill {
+  color: #9A6E1F;
+  background: #F5EEDC;
 }
 
 .notification-item-content {
@@ -362,6 +392,33 @@
 
 .notification-panel-footer button:hover {
   background: #DCE8DF;
+}
+
+.notification-panel-footer button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.notification-panel-footer .notification-manage-link {
+  margin-top: 7px;
+  color: #526258;
+  background: #FFFFFF;
+  border: 1px solid #E6E0D2;
+}
+
+.notification-panel-footer .notification-manage-link:hover {
+  color: #0F3D2E;
+  border-color: #B8CDBD;
+  background: #FAF7F0;
+}
+
+.notification-error {
+  padding: 10px 15px;
+  color: #A63C2D;
+  background: #FFF4F0;
+  border-bottom: 1px solid #F0D8D0;
+  font-size: 11px;
+  line-height: 1.5;
 }
 
 /* ADD TRANSACTION */

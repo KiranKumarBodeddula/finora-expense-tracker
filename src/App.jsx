@@ -1,10 +1,14 @@
 
-import { useState } from "react";
-import { Routes, Route } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Routes, Route, Navigate, useNavigate } from "react-router-dom";
 
 import Sidebar from "./components/Sidebar";
 import Navbar from "./components/Navbar";
+import MobileNav from "./components/MobileNav";
+import ProductModeSetup from "./components/ProductModeSetup";
 import ProtectedRoute from "./components/ProtectedRoute";
+import { ProductModeProvider } from "./contexts/ProductModeContext.jsx";
+import { useProductMode } from "./contexts/useProductMode";
 
 import Dashboard from "./pages/Dashboard";
 import Transactions from "./pages/Transactions";
@@ -13,6 +17,11 @@ import Budgets from "./pages/Budgets";
 import Profile from "./pages/Profile";
 import Account from "./pages/Account";
 import HelpSupport from "./pages/HelpSupport";
+import Bills from "./pages/Bills";
+import Goals from "./pages/Goals";
+import Groups from "./pages/Groups";
+import Activity from "./pages/Activity";
+import BusinessWorkspace from "./pages/BusinessWorkspace";
 
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
@@ -25,6 +34,16 @@ import "./App.css";
 
 function MainLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const { activeMode } = useProductMode();
+  const navigate = useNavigate();
+  const previousMode = useRef(activeMode);
+
+  useEffect(() => {
+    if (previousMode.current !== activeMode) {
+      previousMode.current = activeMode;
+      navigate("/", { replace: true });
+    }
+  }, [activeMode, navigate]);
 
   const openSidebar = () => {
     setSidebarOpen(true);
@@ -48,10 +67,22 @@ function MainLayout() {
 
         <div className="page-content">
           <Routes>
-            <Route path="/" element={<Dashboard />} />
-            <Route path="/transactions" element={<Transactions />} />
-            <Route path="/analytics" element={<Analytics />} />
-            <Route path="/budgets" element={<Budgets />} />
+            <Route path="/" element={activeMode === "business" ? <BusinessWorkspace section="overview" /> : <Dashboard />} />
+            <Route path="/overview" element={activeMode === "business" ? <BusinessWorkspace section="overview" /> : <Dashboard />} />
+            <Route path="/bills" element={<ModeRoute mode="personal"><Bills /></ModeRoute>} />
+            <Route path="/goals" element={<ModeRoute mode="personal"><Goals /></ModeRoute>} />
+            <Route path="/groups" element={<ModeRoute mode="personal"><Groups /></ModeRoute>} />
+            <Route path="/activity" element={<ModeRoute mode="personal"><Activity /></ModeRoute>} />
+            <Route path="/business/sales" element={<ModeRoute mode="business"><BusinessWorkspace section="sales" /></ModeRoute>} />
+            <Route path="/business/products" element={<ModeRoute mode="business"><BusinessWorkspace section="products" /></ModeRoute>} />
+            <Route path="/business/purchases" element={<ModeRoute mode="business"><BusinessWorkspace section="purchases" /></ModeRoute>} />
+            <Route path="/business/expenses" element={<ModeRoute mode="business"><BusinessWorkspace section="expenses" /></ModeRoute>} />
+            <Route path="/business/customers" element={<ModeRoute mode="business"><BusinessWorkspace section="customers" /></ModeRoute>} />
+            <Route path="/business/suppliers" element={<ModeRoute mode="business"><BusinessWorkspace section="suppliers" /></ModeRoute>} />
+            <Route path="/business/reports" element={<ModeRoute mode="business"><BusinessWorkspace section="reports" /></ModeRoute>} />
+            <Route path="/transactions" element={<ModeRoute mode="personal"><Transactions /></ModeRoute>} />
+            <Route path="/analytics" element={<ModeRoute mode="personal"><Analytics /></ModeRoute>} />
+            <Route path="/budgets" element={<ModeRoute mode="personal"><Budgets /></ModeRoute>} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/account" element={<Account />} />
             <Route path="/help-support" element={<HelpSupport />} />
@@ -59,8 +90,16 @@ function MainLayout() {
         </div>
 
       </main>
+      <MobileNav />
+      <ProductModeSetup />
     </div>
   );
+}
+
+function ModeRoute({ mode, children }) {
+  const { activeMode, modes } = useProductMode();
+  if (!modes.includes(mode) || activeMode !== mode) return <Navigate to="/" replace />;
+  return children;
 }
 
 function App() {
@@ -79,7 +118,7 @@ function App() {
       {/* PROTECTED APPLICATION ROUTES */}
 
       <Route element={<ProtectedRoute />}>
-        <Route path="/*" element={<MainLayout />} />
+        <Route path="/*" element={<ProductModeProvider><MainLayout /></ProductModeProvider>} />
       </Route>
 
     </Routes>

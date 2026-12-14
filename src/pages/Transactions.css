@@ -62,6 +62,41 @@
   transform: translateY(-1px);
 }
 
+.transactions-heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.secondary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid #E6E0D2;
+  border-radius: 10px;
+  background: #FFFFFF;
+  color: #526258;
+  padding: 12px 15px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: 0.2s;
+  cursor: pointer;
+}
+
+.secondary-button:hover:not(:disabled) {
+  border-color: #B8CDBD;
+  background: #EAF0E9;
+  color: #0F3D2E;
+}
+
+.secondary-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
 /* TRANSACTION SUMMARY */
 
 .transaction-summary {
@@ -630,8 +665,12 @@
     font-size: 12px;
   }
 
-  .transactions-heading .primary-button {
+  .transactions-heading-actions {
     width: 100%;
+  }
+
+  .transactions-heading-actions button {
+    flex: 1;
   }
 
   .transaction-summary {

@@ -5,17 +5,22 @@ import {
   User,
   Mail,
   Wallet,
+  BellRing,
+  BriefcaseBusiness,
   Settings,
   Save,
   RotateCcw
 } from "lucide-react";
 
 import API from "../api/axios";
+import { useProductMode } from "../contexts/useProductMode";
 import "./Profile.css";
 
 const defaultPreferences = {
   currency: "INR",
-  theme: "Light"
+  theme: "Light",
+  budgetAlerts: true,
+  billAlerts: true
 };
 
 function getSavedPreferences() {
@@ -36,8 +41,10 @@ function getSavedPreferences() {
 }
 
 function Profile() {
+  const { modes, saveModes } = useProductMode();
   const [user, setUser] = useState({});
   const [profile, setProfile] = useState(getSavedPreferences);
+  const [selectedModes, setSelectedModes] = useState(modes);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -79,11 +86,11 @@ function Profile() {
   const userEmail = user.email || "Your Email";
 
   const handleChange = (event) => {
-    const { name, value } = event.target;
+    const { name, value, type, checked } = event.target;
 
     setProfile((previous) => ({
       ...previous,
-      [name]: value
+      [name]: type === "checkbox" ? checked : value
     }));
 
     setMessage("");
@@ -98,6 +105,8 @@ function Profile() {
         "finora_profile",
         JSON.stringify(profile)
       );
+      saveModes(selectedModes);
+      window.dispatchEvent(new Event("finora:settings-updated"));
 
       setMessage("Preferences updated successfully!");
     } catch {
@@ -107,14 +116,19 @@ function Profile() {
 
   // Reset preferences.
   const handleReset = () => {
-    setProfile(defaultPreferences);
-
-    localStorage.setItem(
-      "finora_profile",
-      JSON.stringify(defaultPreferences)
-    );
-
-    setMessage("Preferences restored to default values.");
+    try {
+      localStorage.setItem(
+        "finora_profile",
+        JSON.stringify(defaultPreferences)
+      );
+      saveModes(["personal"]);
+      setProfile(defaultPreferences);
+      window.dispatchEvent(new Event("finora:settings-updated"));
+      setMessage("Preferences restored to default values.");
+    } catch (saveError) {
+      console.error("Unable to reset preferences:", saveError);
+      setMessage("Unable to reset preferences.");
+    }
   };
 
   if (loading) {
@@ -251,6 +265,71 @@ function Profile() {
                 </select>
               </div>
 
+            </div>
+
+            <div className="settings-divider"></div>
+
+            <div className="settings-title">
+              <BriefcaseBusiness size={20} />
+              <div>
+                <h3>Finora workspaces</h3>
+                <p>Personal and business records remain in separate sections. Save to apply mode changes.</p>
+              </div>
+            </div>
+            <div className="profile-form-grid notification-preferences">
+              {[
+                { mode: "personal", title: "Personal", description: "Budgets, bills, goals, groups, and activity." },
+                { mode: "business", title: "Business", description: "Shop sales, stock, purchases, and balances." }
+              ].map((option) => (
+                <label className="notification-preference" htmlFor={`mode-${option.mode}`} key={option.mode}>
+                  <span><strong>{option.title}</strong><small>{option.description}</small></span>
+                  <input
+                    id={`mode-${option.mode}`}
+                    type="checkbox"
+                    checked={selectedModes.includes(option.mode)}
+                    onChange={(event) => {
+                      setSelectedModes((previous) => {
+                        if (event.target.checked) return [...previous, option.mode];
+                        return previous.filter((mode) => mode !== option.mode);
+                      });
+                      setMessage("");
+                    }}
+                  />
+                </label>
+              ))}
+            </div>
+
+            <div className="settings-divider"></div>
+
+            <div className="settings-title">
+              <BellRing size={20} />
+              <div>
+                <h3>In-app notifications</h3>
+                <p>Alerts appear in Finora while the app is open. Email and push delivery are not connected.</p>
+              </div>
+            </div>
+
+            <div className="profile-form-grid notification-preferences">
+              <label className="notification-preference" htmlFor="budget-alerts">
+                <span><strong>Budget alerts</strong><small>Warnings at 80%, 100%, and overspending.</small></span>
+                <input
+                  id="budget-alerts"
+                  type="checkbox"
+                  name="budgetAlerts"
+                  checked={Boolean(profile.budgetAlerts)}
+                  onChange={handleChange}
+                />
+              </label>
+              <label className="notification-preference" htmlFor="bill-alerts">
+                <span><strong>Bill reminders</strong><small>Use each bill&apos;s reminder timing and due date.</small></span>
+                <input
+                  id="bill-alerts"
+                  type="checkbox"
+                  name="billAlerts"
+                  checked={Boolean(profile.billAlerts)}
+                  onChange={handleChange}
+                />
+              </label>
             </div>
 
             {message && (

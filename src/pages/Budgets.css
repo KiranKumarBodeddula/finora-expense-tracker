@@ -60,6 +60,34 @@
   transform: translateY(-2px);
 }
 
+.budgets-heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.add-bill-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border: 1px solid #D9E3D8;
+  border-radius: 10px;
+  background: #FFFFFF;
+  color: #0F3D2E;
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.add-bill-btn:hover {
+  border-color: #B8CDBD;
+  background: #EAF0E9;
+}
+
 /* SUMMARY */
 
 .budget-summary {
@@ -298,6 +326,143 @@
   line-height: 1.5;
 }
 
+/* RECURRING BILL REMINDERS */
+
+.bill-plans-section {
+  margin-top: 20px;
+}
+
+.bill-plan-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.bill-plan-item {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 15px 0;
+  border-bottom: 1px solid #F0EBDF;
+}
+
+.bill-plan-item:last-child {
+  border-bottom: 0;
+}
+
+.bill-plan-icon {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: 11px;
+  color: #0F3D2E;
+  background: #EAF0E9;
+}
+
+.bill-plan-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.bill-plan-info strong {
+  color: #1B1F1D;
+  font-size: 13px;
+}
+
+.bill-plan-info span {
+  color: #8A8D84;
+  font-size: 11px;
+}
+
+.bill-plan-amount {
+  color: #0F3D2E;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.bill-plan-status {
+  padding: 5px 8px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.bill-plan-status.upcoming {
+  color: #8A641D;
+  background: #F5EEDC;
+}
+
+.bill-plan-status.paid {
+  color: #2E7D5B;
+  background: #E8F2EB;
+}
+
+.bill-plan-status.overdue {
+  color: #B3402F;
+  background: #F8ECE8;
+}
+
+.bill-paid-toggle {
+  border: 1px solid #D9E3D8;
+  border-radius: 8px;
+  padding: 7px 9px;
+  color: #0F3D2E;
+  background: #FFFFFF;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.bill-paid-toggle:hover,
+.bill-paid-toggle.is-paid {
+  background: #EAF0E9;
+}
+
+.bill-paid-toggle:disabled {
+  cursor: default;
+  opacity: 0.75;
+}
+
+.bill-plans-empty {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 11px;
+  padding: 25px 12px 15px;
+  color: #8A8D84;
+  text-align: center;
+}
+
+.bill-plans-empty > svg {
+  color: #0F3D2E;
+}
+
+.bill-plans-empty p {
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.bill-plans-empty button {
+  padding: 9px 13px;
+  border: 0;
+  border-radius: 8px;
+  background: #EAF0E9;
+  color: #0F3D2E;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.bill-form-error {
+  color: #B3402F;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
 /* EMPTY STATE */
 
 .budget-empty {
@@ -493,6 +658,19 @@
     line-height: 1.5;
   }
 
+  .budgets-heading-actions {
+    width: 100%;
+    align-items: stretch;
+  }
+
+  .add-budget-btn,
+  .add-bill-btn {
+    flex: 1;
+    padding-right: 10px;
+    padding-left: 10px;
+    font-size: 11px;
+  }
+
   .add-budget-btn {
     width: 100%;
   }
@@ -557,6 +735,23 @@
 
   .budget-modal {
     padding: 21px;
+  }
+
+  .bill-plan-item {
+    gap: 9px;
+    flex-wrap: wrap;
+  }
+
+  .bill-plan-info {
+    flex-basis: calc(100% - 55px);
+  }
+
+  .bill-plan-amount {
+    font-size: 11px;
+  }
+
+  .bill-plan-status {
+    margin-left: auto;
   }
 }
 

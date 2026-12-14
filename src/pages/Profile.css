@@ -197,6 +197,47 @@
   box-shadow: 0 0 0 3px rgba(15, 61, 46, 0.08);
 }
 
+.notification-preferences {
+  gap: 12px;
+}
+
+.notification-preference {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid #E6E0D2;
+  border-radius: 10px;
+  background: #FCFBF8;
+  cursor: pointer;
+}
+
+.notification-preference > span {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.notification-preference strong {
+  color: #303A33;
+  font-size: 12px;
+}
+
+.notification-preference small {
+  color: #737A71;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.notification-preference input {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  accent-color: #0F3D2E;
+}
+
 .settings-divider {
   height: 1px;
   background: #E6E0D2;

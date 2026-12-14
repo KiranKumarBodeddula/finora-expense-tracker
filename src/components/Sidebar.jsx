@@ -7,6 +7,15 @@ import {
   ArrowLeftRight,
   ChartNoAxesCombined,
   Wallet,
+  CalendarDays,
+  Target,
+  Users,
+  Activity,
+  ShoppingCart,
+  Package,
+  Truck,
+  Receipt,
+  ContactRound,
   Settings,
   CircleHelp,
   WalletCards,
@@ -16,6 +25,7 @@ import {
 } from "lucide-react";
 
 import "./Sidebar.css";
+import { useProductMode } from "../contexts/useProductMode";
 
 function getLoggedInUser() {
   try {
@@ -27,6 +37,7 @@ function getLoggedInUser() {
 
 function Sidebar({ isOpen, onClose }) {
   const navigate = useNavigate();
+  const { activeMode } = useProductMode();
   const [user] = useState(getLoggedInUser);
 
   const userName = user.name || "User";
@@ -49,11 +60,28 @@ function Sidebar({ isOpen, onClose }) {
     onClose?.();
   };
 
-  const navItems = [
-    { path: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
+  const personalItems = [
+    { path: "/", label: "Overview", icon: LayoutDashboard, end: true },
+    { path: "/budgets", label: "Budgets", icon: Wallet },
+    { path: "/bills", label: "Bills", icon: CalendarDays },
+    { path: "/goals", label: "Goals", icon: Target },
+    { path: "/groups", label: "Groups", icon: Users },
+    { path: "/activity", label: "Activity", icon: Activity }
+  ];
+  const businessItems = [
+    { path: "/", label: "Overview", icon: LayoutDashboard, end: true },
+    { path: "/business/sales", label: "Sales", icon: ShoppingCart },
+    { path: "/business/products", label: "Products & Stock", icon: Package },
+    { path: "/business/purchases", label: "Purchases", icon: Truck },
+    { path: "/business/expenses", label: "Expenses", icon: Receipt },
+    { path: "/business/customers", label: "Customers", icon: ContactRound },
+    { path: "/business/suppliers", label: "Suppliers", icon: Users },
+    { path: "/business/reports", label: "Reports", icon: ChartNoAxesCombined }
+  ];
+  const navItems = activeMode === "business" ? businessItems : personalItems;
+  const toolItems = activeMode === "business" ? [] : [
     { path: "/transactions", label: "Transactions", icon: ArrowLeftRight },
-    { path: "/analytics", label: "Analytics", icon: ChartNoAxesCombined },
-    { path: "/budgets", label: "Budgets", icon: Wallet }
+    { path: "/analytics", label: "Analytics", icon: ChartNoAxesCombined }
   ];
 
   const preferenceItems = [
@@ -105,7 +133,7 @@ function Sidebar({ isOpen, onClose }) {
 
         <div className="sidebar-scroll">
 
-          <p className="sidebar-label">WORKSPACE</p>
+          <p className="sidebar-label">{activeMode === "business" ? "SHOP WORKSPACE" : "PERSONAL FINANCE"}</p>
 
           <nav className="sidebar-nav">
 
@@ -136,7 +164,20 @@ function Sidebar({ isOpen, onClose }) {
 
           </nav>
 
-          <div className="sidebar-divider" />
+          {toolItems.length > 0 && <>
+            <div className="sidebar-divider" />
+            <p className="sidebar-label">TOOLS</p>
+            <nav className="sidebar-nav">
+              {toolItems.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <NavLink key={item.path} to={item.path} onClick={onClose} className={({ isActive }) => isActive ? "sidebar-link active" : "sidebar-link"}>
+                    <Icon size={19} /><span>{item.label}</span><ChevronRight className="nav-arrow" size={15} />
+                  </NavLink>
+                );
+              })}
+            </nav>
+          </>}
 
           <p className="sidebar-label">PREFERENCES</p>
 
@@ -204,7 +245,7 @@ function Sidebar({ isOpen, onClose }) {
           </button>
 
           <div className="sidebar-version">
-            FINORA PERSONAL FINANCE
+            {activeMode === "business" ? "FINORA BUSINESS WORKSPACE" : "FINORA PERSONAL FINANCE"}
           </div>
 
         </div>

@@ -41,6 +41,25 @@
   line-height: 1.6;
 }
 
+.dashboard-period {
+  min-width: 145px;
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid #E6E0D2;
+  border-radius: 9px;
+  outline: none;
+  background: #FFFFFF;
+  color: #526258;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.dashboard-period:focus {
+  border-color: #0F3D2E;
+  box-shadow: 0 0 0 3px rgba(15, 61, 46, 0.08);
+}
+
 /* SUMMARY CARDS */
 
 .dashboard-cards {
@@ -319,6 +338,206 @@
   color: #B3402F;
 }
 
+.dashboard-period-controls {
+  display: flex;
+  align-items: flex-end;
+  gap: 9px;
+}
+
+.dashboard-month-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #788076;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.dashboard-month-picker input {
+  height: 42px;
+  padding: 0 10px;
+  border: 1px solid #E6E0D2;
+  border-radius: 9px;
+  color: #526258;
+  background: #FFFFFF;
+  font: inherit;
+}
+
+.overview-planning-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.overview-planning-card {
+  min-width: 0;
+  padding: 19px;
+  border: 1px solid #E6E0D2;
+  border-radius: 14px;
+  background: #FFFFFF;
+  box-shadow: 0 5px 20px rgba(27, 31, 29, 0.035);
+}
+
+.overview-planning-heading,
+.overview-planning-heading > div {
+  display: flex;
+  align-items: center;
+}
+
+.overview-planning-heading {
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 15px;
+}
+
+.overview-planning-heading > div {
+  gap: 9px;
+  min-width: 0;
+}
+
+.overview-planning-heading h2 {
+  font-size: 14px;
+}
+
+.overview-planning-heading > a {
+  color: #0F3D2E;
+  font-size: 10px;
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.overview-planning-heading > a:hover {
+  text-decoration: underline;
+}
+
+.overview-planning-icon {
+  width: 31px;
+  height: 31px;
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 9px;
+}
+
+.overview-planning-icon.budget,
+.overview-planning-icon.group {
+  color: #0F3D2E;
+  background: #EAF0E9;
+}
+
+.overview-planning-icon.bill {
+  color: #A67B2B;
+  background: #F7F0DF;
+}
+
+.overview-planning-icon.goal {
+  color: #2E7D5B;
+  background: #E8F2EB;
+}
+
+.overview-budget-total {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-bottom: 9px;
+}
+
+.overview-budget-total strong,
+.overview-summary-amount {
+  color: #0F3D2E;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.overview-budget-total span,
+.overview-summary-amount small {
+  color: #7D837A;
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.overview-progress,
+.overview-goal-row i {
+  height: 7px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: #EDEDE6;
+}
+
+.overview-progress span,
+.overview-goal-row i b {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #2E7D5B;
+}
+
+.overview-small-list {
+  display: flex;
+  flex-direction: column;
+  margin-top: 12px;
+}
+
+.overview-small-list > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  min-width: 0;
+  padding: 9px 0;
+  border-top: 1px solid #F0EBDF;
+  color: #5E685F;
+  font-size: 10px;
+}
+
+.overview-small-list > div > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.overview-small-list > div > strong {
+  flex-shrink: 0;
+  color: #334138;
+  font-size: 10px;
+}
+
+.overview-small-list small {
+  display: block;
+  margin-top: 3px;
+  color: #8A8D84;
+  font-size: 9px;
+}
+
+.overview-goal-row {
+  align-items: center !important;
+}
+
+.overview-goal-row > span {
+  flex: 1;
+}
+
+.overview-goal-row i {
+  display: block;
+  height: 5px;
+  margin-top: 6px;
+}
+
+.overview-goal-row i b {
+  background: #2E7D5B;
+}
+
+.overview-empty-copy,
+.overview-data-warning {
+  color: #7B8178;
+  font-size: 11px;
+  line-height: 1.65;
+}
+
+.overview-data-warning {
+  color: #8A641D;
+}
+
 /* LAPTOP */
 
 @media (max-width: 1200px) {
@@ -338,6 +557,10 @@
     grid-template-columns: 1fr;
   }
 
+  .overview-planning-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .dashboard-page {
     gap: 20px;
   }
@@ -349,6 +572,36 @@
   .dashboard-page {
     gap: 16px;
     padding-bottom: 20px;
+  }
+
+  .dashboard-heading {
+    align-items: flex-start;
+  }
+
+  .dashboard-period-controls {
+    align-items: stretch;
+    flex-direction: column;
+    min-width: 125px;
+  }
+
+  .dashboard-month-picker input {
+    width: 100%;
+    height: 38px;
+  }
+
+  .dashboard-period {
+    min-width: 125px;
+    height: 38px;
+  }
+
+  .overview-planning-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .overview-planning-card {
+    padding: 15px;
+    border-radius: 11px;
   }
 
   .dashboard-heading h1 {
