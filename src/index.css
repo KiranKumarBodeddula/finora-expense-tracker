@@ -1,8 +1,6 @@
 
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap');
-
 :root {
-  font-family: 'DM Sans', sans-serif;
+  font-family: 'Poppins', sans-serif;
   color: #1B1F1D;
   background: #FAF7F0;
 
@@ -38,7 +36,7 @@ html {
 body {
   min-width: 320px;
   min-height: 100vh;
-  font-family: 'DM Sans', sans-serif;
+  font-family: 'Poppins', sans-serif;
   color: var(--color-text);
   background: var(--color-background);
 }
@@ -49,7 +47,7 @@ h3,
 h4,
 h5,
 h6 {
-  font-family: 'Manrope', sans-serif;
+  font-family: 'Poppins', sans-serif;
   color: var(--color-text);
 }
 
@@ -57,7 +55,7 @@ button,
 input,
 select,
 textarea {
-  font-family: 'DM Sans', sans-serif;
+  font-family: 'Poppins', sans-serif;
 }
 
 button {

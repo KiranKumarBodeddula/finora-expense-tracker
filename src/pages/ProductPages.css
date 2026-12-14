@@ -120,7 +120,7 @@
 
 .product-summary-card strong {
   color: #0F3D2E;
-  font-family: 'Manrope', sans-serif;
+  font-family: 'Poppins', sans-serif;
   font-size: clamp(21px, 2.2vw, 27px);
   overflow-wrap: anywhere;
 }

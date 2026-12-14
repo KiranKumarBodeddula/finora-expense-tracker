@@ -121,7 +121,7 @@ function Signup() {
         <div className="signup-showcase-content">
 
           <span className="signup-overline">
-            ONE PLATFORM. COMPLETE FINANCIAL CLARITY.
+            A CLEARER WAY TO MANAGE YOUR MONEY
           </span>
 
           <h1>
@@ -200,14 +200,14 @@ function Signup() {
 
           <div className="signup-heading">
             <span className="signup-form-overline">
-              GET STARTED FOR FREE
+              YOUR FINANCIAL FUTURE STARTS HERE
             </span>
 
             <h2>Create your account</h2>
 
             <p>
-              Set up your Finora account and start organizing
-              your finances.
+              Create a secure account to bring your personal and
+              business finances into focus.
             </p>
           </div>
 

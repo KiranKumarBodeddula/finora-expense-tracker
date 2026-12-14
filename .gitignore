@@ -9,8 +9,6 @@ dist-ssr/
 backend/dist/
 
 # Environment variables and secrets
-.env
-.env.*
 !.env.example
 
 # Backend environment variables
@@ -31,7 +29,6 @@ lerna-debug.log*
 *.local
 
 # Editor directories and files
-.vscode/*
 !.vscode/extensions.json
 .idea/
 *.suo
@@ -43,3 +40,4 @@ lerna-debug.log*
 # Operating system files
 .DS_Store
 Thumbs.db
+config.bat

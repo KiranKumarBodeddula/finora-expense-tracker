@@ -10,7 +10,7 @@
     radial-gradient(circle at 10% 15%, #eee8ff, transparent 35%),
     radial-gradient(circle at 90% 90%, #f1edff, transparent 35%),
     #f8f7fc;
-  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: 'Poppins', sans-serif;
   color: #211b36;
 }
 

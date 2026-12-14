@@ -28,7 +28,7 @@
 
 .dashboard-heading h1 {
   color: #1B1F1D;
-  font-family: 'Manrope', sans-serif;
+  font-family: 'Poppins', sans-serif;
   font-size: clamp(25px, 2.2vw, 32px);
   font-weight: 700;
   overflow-wrap: anywhere;
@@ -129,7 +129,7 @@
 .dashboard-card h2 {
   margin-bottom: 8px;
   color: #0F3D2E;
-  font-family: 'Manrope', sans-serif;
+  font-family: 'Poppins', sans-serif;
   font-size: clamp(19px, 2vw, 27px);
   font-weight: 700;
   overflow-wrap: anywhere;
@@ -172,7 +172,7 @@
 
 .dashboard-panel-heading h3 {
   color: #1B1F1D;
-  font-family: 'Manrope', sans-serif;
+  font-family: 'Poppins', sans-serif;
   font-size: 18px;
   font-weight: 700;
   overflow-wrap: anywhere;

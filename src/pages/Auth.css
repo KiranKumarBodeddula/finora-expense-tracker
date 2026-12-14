@@ -1,6 +1,4 @@
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-
 .auth-page {
   min-height: 100vh;
   display: flex;
@@ -12,7 +10,7 @@
     radial-gradient(circle at 10% 10%, #eee9ff 0, transparent 35%),
     radial-gradient(circle at 90% 90%, #e9f8f3 0, transparent 35%),
     #f7f7fb;
-  font-family: 'Inter', sans-serif;
+  font-family: 'Poppins', sans-serif;
 }
 
 .auth-brand {

@@ -7,7 +7,7 @@
   justify-content: center;
   padding: 30px 20px;
   background: #FAF7F0;
-  font-family: 'DM Sans', sans-serif;
+  font-family: 'Poppins', sans-serif;
 }
 
 .reset-otp-brand {
@@ -16,7 +16,7 @@
   gap: 9px;
   margin-bottom: 28px;
   color: #0F3D2E;
-  font-family: 'Manrope', sans-serif;
+  font-family: 'Poppins', sans-serif;
   font-size: 25px;
   font-weight: 800;
   text-decoration: none;
@@ -67,7 +67,7 @@
 .reset-otp-card h1 {
   margin: 12px 0;
   color: #1B1F1D;
-  font-family: 'Manrope', sans-serif;
+  font-family: 'Poppins', sans-serif;
   font-size: 28px;
   font-weight: 800;
 }
@@ -100,7 +100,7 @@
   outline: none;
   background: #FFFFFF;
   color: #1B1F1D;
-  font-family: 'DM Sans', sans-serif;
+  font-family: 'Poppins', sans-serif;
   font-size: 18px;
   letter-spacing: 5px;
   text-align: center;
@@ -123,7 +123,7 @@
   border-radius: 10px;
   color: #FFFFFF;
   background: #0F3D2E;
-  font-family: 'DM Sans', sans-serif;
+  font-family: 'Poppins', sans-serif;
   font-weight: 700;
   cursor: pointer;
   transition: background 0.2s, transform 0.2s;
